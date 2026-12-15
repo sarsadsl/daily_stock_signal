@@ -1,9 +1,45 @@
 [
   {
-    "id": "TWSE:9933:2026-12-11:base",
+    "id": "TWSE:2597:2026-12-14:base",
     "source": "mwp_c_exact_daily_scanner",
     "status": "待次日開盤",
     "base_status": "待次日開盤",
+    "addon_status": "-",
+    "unit_type": "base",
+    "market": "TWSE",
+    "stock_no": "2597",
+    "stock_name": "潤弘",
+    "label": "2597 潤弘",
+    "signal_date": "2026-12-14",
+    "signal_close": 195.0,
+    "entry_limit_price": 191.1,
+    "ma20_slope5_pct": 4.1893,
+    "created_from_radar_date": "2026-12-14",
+    "unresolved": true
+  },
+  {
+    "id": "TWSE:1477:2026-12-14:base",
+    "source": "mwp_c_exact_daily_scanner",
+    "status": "待次日開盤",
+    "base_status": "待次日開盤",
+    "addon_status": "-",
+    "unit_type": "base",
+    "market": "TWSE",
+    "stock_no": "1477",
+    "stock_name": "聚陽",
+    "label": "1477 聚陽",
+    "signal_date": "2026-12-14",
+    "signal_close": 267.5,
+    "entry_limit_price": 262.15,
+    "ma20_slope5_pct": 5.5574,
+    "created_from_radar_date": "2026-12-14",
+    "unresolved": true
+  },
+  {
+    "id": "TWSE:9933:2026-12-11:base",
+    "source": "mwp_c_exact_daily_scanner",
+    "status": "次日開盤未達進場條件",
+    "base_status": "次日開盤未達進場條件",
     "addon_status": "-",
     "unit_type": "base",
     "market": "TWSE",
@@ -15,7 +51,9 @@
     "entry_limit_price": 56.252,
     "ma20_slope5_pct": 4.8951,
     "created_from_radar_date": "2026-12-11",
-    "unresolved": true
+    "unresolved": false,
+    "entry_date": "2026-12-14",
+    "entry_price": 58.3
   },
   {
     "id": "TWSE:1476:2026-12-10:base",
@@ -116,7 +154,7 @@
     "unresolved": true,
     "entry_date": "2026-12-09",
     "entry_price": 141.5,
-    "unrealized_return_pct": 9.89,
+    "unrealized_return_pct": 4.95,
     "dynamic_structure_update_count": 0,
     "dynamic_structure_policy": "consolidation30_high_base"
   },
@@ -207,7 +245,7 @@
     "unresolved": true,
     "entry_date": "2026-12-09",
     "entry_price": 49.25,
-    "unrealized_return_pct": 2.94,
+    "unrealized_return_pct": 3.55,
     "dynamic_structure_update_count": 0,
     "dynamic_structure_policy": "consolidation30_high_base"
   },
@@ -250,7 +288,7 @@
     "unresolved": true,
     "entry_date": "2026-12-09",
     "entry_price": 80.3,
-    "unrealized_return_pct": 9.59,
+    "unrealized_return_pct": 10.83,
     "dynamic_structure_update_count": 0,
     "dynamic_structure_policy": "consolidation30_high_base"
   },
@@ -361,7 +399,7 @@
     "unresolved": true,
     "entry_date": "2026-12-08",
     "entry_price": 59.9,
-    "unrealized_return_pct": 1.0,
+    "unrealized_return_pct": 6.18,
     "dynamic_structure_update_count": 0,
     "dynamic_structure_policy": "consolidation30_high_base"
   },
@@ -440,7 +478,7 @@
     "unresolved": true,
     "entry_date": "2026-12-08",
     "entry_price": 29.8,
-    "unrealized_return_pct": 0.34,
+    "unrealized_return_pct": 4.87,
     "dynamic_structure_update_count": 0,
     "dynamic_structure_policy": "consolidation30_high_base"
   },
@@ -603,7 +641,7 @@
     "unresolved": true,
     "entry_date": "2026-11-27",
     "entry_price": 55.1,
-    "unrealized_return_pct": 92.38,
+    "unrealized_return_pct": 111.43,
     "dynamic_structure_update_count": 0,
     "dynamic_structure_policy": "consolidation30_high_base"
   },
@@ -914,7 +952,7 @@
     "unresolved": true,
     "entry_date": "2026-11-20",
     "entry_price": 15.5,
-    "unrealized_return_pct": 12.26,
+    "unrealized_return_pct": 11.61,
     "dynamic_structure_update_count": 0,
     "dynamic_structure_policy": "consolidation30_high_base"
   },
@@ -2185,7 +2223,7 @@
     "unresolved": true,
     "entry_date": "2026-11-06",
     "entry_price": 23.0,
-    "unrealized_return_pct": 5.43,
+    "unrealized_return_pct": 6.52,
     "dynamic_structure_update_count": 0,
     "dynamic_structure_policy": "consolidation30_high_base"
   },
@@ -2208,7 +2246,7 @@
     "unresolved": true,
     "entry_date": "2026-11-06",
     "entry_price": 63.2,
-    "unrealized_return_pct": 5.7,
+    "unrealized_return_pct": 10.44,
     "dynamic_structure_update_count": 0,
     "dynamic_structure_policy": "consolidation30_high_base"
   },
@@ -10863,7 +10901,7 @@
     "unresolved": true,
     "entry_date": "2026-07-24",
     "entry_price": 33.4,
-    "unrealized_return_pct": 6.89,
+    "unrealized_return_pct": 6.29,
     "dynamic_structure_update_count": 0,
     "dynamic_structure_policy": "consolidation30_high_base"
   },
@@ -11266,7 +11304,7 @@
     "unresolved": true,
     "entry_date": "2026-07-22",
     "entry_price": 17.7,
-    "unrealized_return_pct": 22.6,
+    "unrealized_return_pct": 20.34,
     "dynamic_structure_update_count": 0,
     "dynamic_structure_policy": "consolidation30_high_base"
   },
@@ -12153,7 +12191,7 @@
     "unresolved": true,
     "entry_date": "2026-07-16",
     "entry_price": 46.0,
-    "unrealized_return_pct": 1.63,
+    "unrealized_return_pct": 2.39,
     "dynamic_structure_update_count": 0,
     "dynamic_structure_policy": "consolidation30_high_base"
   },
@@ -13868,7 +13906,7 @@
     "unresolved": true,
     "entry_date": "2026-07-13",
     "entry_price": 56.0,
-    "unrealized_return_pct": 0.0,
+    "unrealized_return_pct": 0.18,
     "dynamic_structure_update_count": 0,
     "dynamic_structure_policy": "consolidation30_high_base"
   },
@@ -17272,7 +17310,7 @@
     "unresolved": true,
     "entry_date": "2026-06-30",
     "entry_price": 96.8,
-    "unrealized_return_pct": -3.82,
+    "unrealized_return_pct": -3.41,
     "dynamic_structure_update_count": 0,
     "dynamic_structure_policy": "consolidation30_high_base"
   },
