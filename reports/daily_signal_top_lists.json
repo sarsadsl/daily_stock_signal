@@ -1,100 +1,55 @@
 {
   "pullback": [
     {
-      "market": "TWSE",
-      "stock_no": "6902",
-      "stock_name": "GOGOLOOK",
-      "date": "2026-12-22",
+      "market": "TPEX",
+      "stock_no": "6811",
+      "stock_name": "宏碁資訊",
+      "date": "2026-12-23",
       "strategy": "台積電策略",
-      "reason": "季線支撐後跳空站回5/10/20MA",
+      "reason": "主升段回測10MA",
       "score": 5,
       "score_label": "5/5",
       "score_reasons": [
+        "短中期均線維持多頭排列",
+        "月線與季線同步上揚",
         "季線站在半年線之上",
-        "回測季線後收盤守住",
-        "低點貼近季線，回測位置乾淨",
-        "紅K收在當日相對高位",
-        "量能健康放大至20日均量1.8x"
+        "回測10MA後收盤守住",
+        "低點貼近10MA，回測位置乾淨"
       ],
-      "volume_ratio": 1.81,
-      "ma20_slope_pct": 5.36,
-      "ma60_slope_pct": -1.6,
-      "close": 141.0,
-      "volume": 1270151,
-      "ma5": 126.59999999999991,
-      "ma10": 124.64999999999998,
-      "ma20": 122.97499999999998,
-      "ma60": 132.7816666666667,
-      "source": "data/all_twse/6902_2025-06-01_2026-06-01.csv",
+      "volume_ratio": 1.72,
+      "ma20_slope_pct": 9.45,
+      "ma60_slope_pct": 3.31,
+      "close": 280.0,
+      "volume": 2715000,
+      "ma5": 276.1,
+      "ma10": 267.55,
+      "ma20": 256.85,
+      "ma60": 253.54166666666666,
+      "source": "data/all_tpex/6811_2025-06-02_2026-06-02.csv",
       "reasons": [
-        "季線支撐後跳空站回5/10/20MA"
+        "主升段回測10MA"
       ],
       "reason_details": [
         {
-          "reason": "季線支撐後跳空站回5/10/20MA",
+          "reason": "主升段回測10MA",
           "score": 5,
           "score_reasons": [
-            "季線站在半年線之上",
-            "回測季線後收盤守住",
-            "低點貼近季線，回測位置乾淨",
-            "紅K收在當日相對高位",
-            "量能健康放大至20日均量1.8x"
-          ]
-        }
-      ],
-      "weighted_score": 119.519277,
-      "chart_path": "charts/daily_alert/6902_2025-06-01_2026-06-01_kline_ma.png"
-    },
-    {
-      "market": "TPEX",
-      "stock_no": "6697",
-      "stock_name": "東捷資訊",
-      "date": "2026-12-22",
-      "strategy": "台積電策略",
-      "reason": "10/20MA支撐後跳空站回5/10/20MA",
-      "score": 4,
-      "score_label": "4/5",
-      "score_reasons": [
-        "短中期均線維持多頭排列",
-        "季線斜率偏強",
-        "季線站在半年線之上",
-        "收盤仍在月線上方",
-        "紅K收在當日相對高位"
-      ],
-      "volume_ratio": 1.08,
-      "ma20_slope_pct": -4.21,
-      "ma60_slope_pct": 13.7,
-      "close": 81.7,
-      "volume": 4454000,
-      "ma5": 71.5,
-      "ma10": 64.33999999999997,
-      "ma20": 60.929999999999964,
-      "ma60": 55.31750000000001,
-      "source": "data/all_tpex/6697_2025-06-02_2026-06-02.csv",
-      "reasons": [
-        "10/20MA支撐後跳空站回5/10/20MA"
-      ],
-      "reason_details": [
-        {
-          "reason": "10/20MA支撐後跳空站回5/10/20MA",
-          "score": 4,
-          "score_reasons": [
             "短中期均線維持多頭排列",
-            "季線斜率偏強",
+            "月線與季線同步上揚",
             "季線站在半年線之上",
-            "收盤仍在月線上方",
-            "紅K收在當日相對高位"
+            "回測10MA後收盤守住",
+            "低點貼近10MA，回測位置乾淨"
           ]
         }
       ],
-      "weighted_score": 102.243751,
-      "chart_path": "charts/daily_alert/6697_2025-06-02_2026-06-02_kline_ma.png"
+      "weighted_score": 121.168849,
+      "chart_path": "charts/daily_alert/6811_2025-06-02_2026-06-02_kline_ma.png"
     },
     {
       "market": "TPEX",
-      "stock_no": "5212",
-      "stock_name": "凌網",
-      "date": "2026-12-22",
+      "stock_no": "7767",
+      "stock_name": "仁大資訊",
+      "date": "2026-12-23",
       "strategy": "台積電策略",
       "reason": "10/20MA支撐後跳空站回5/10/20MA",
       "score": 4,
@@ -104,18 +59,18 @@
         "月線與季線同步上揚",
         "季線站在半年線之上",
         "收盤仍在月線上方",
-        "紅K收在當日相對高位"
+        "K棒未轉弱"
       ],
-      "volume_ratio": 3.42,
-      "ma20_slope_pct": 5.14,
-      "ma60_slope_pct": 3.79,
-      "close": 70.4,
-      "volume": 1928000,
-      "ma5": 60.36000000000005,
-      "ma10": 55.42000000000006,
-      "ma20": 52.26999999999996,
-      "ma60": 50.074999999999974,
-      "source": "data/all_tpex/5212_2025-06-02_2026-06-02.csv",
+      "volume_ratio": 1.61,
+      "ma20_slope_pct": 25.44,
+      "ma60_slope_pct": 20.63,
+      "close": 96.0,
+      "volume": 10646000,
+      "ma5": 95.23999999999998,
+      "ma10": 86.32000000000005,
+      "ma20": 75.10000000000004,
+      "ma60": 58.050833333333344,
+      "source": "data/all_tpex/7767_2025-06-01_2026-06-01.csv",
       "reasons": [
         "10/20MA支撐後跳空站回5/10/20MA"
       ],
@@ -128,176 +83,172 @@
             "月線與季線同步上揚",
             "季線站在半年線之上",
             "收盤仍在月線上方",
-            "紅K收在當日相對高位"
+            "K棒未轉弱"
           ]
         }
       ],
-      "weighted_score": 100.425535,
-      "chart_path": "charts/daily_alert/5212_2025-06-02_2026-06-02_kline_ma.png"
+      "weighted_score": 104.0,
+      "chart_path": "charts/daily_alert/7767_2025-06-01_2026-06-01_kline_ma.png"
+    },
+    {
+      "market": "TWSE",
+      "stock_no": "6589",
+      "stock_name": "台康生技",
+      "date": "2026-12-23",
+      "strategy": "台積電策略",
+      "reason": "季線支撐後跳空站回5/10/20MA",
+      "score": 4,
+      "score_label": "4/5",
+      "score_reasons": [
+        "季線站在半年線之上",
+        "回測季線後收盤守住",
+        "低點貼近季線，回測位置乾淨",
+        "K棒未轉弱",
+        "量能健康放大至20日均量2.2x"
+      ],
+      "volume_ratio": 2.2,
+      "ma20_slope_pct": -3.44,
+      "ma60_slope_pct": -2.56,
+      "close": 48.9,
+      "volume": 1129496,
+      "ma5": 47.379999999999995,
+      "ma10": 45.614999999999974,
+      "ma20": 45.53499999999998,
+      "ma60": 48.26666666666665,
+      "source": "data/all_twse/6589_2025-06-01_2026-06-01.csv",
+      "reasons": [
+        "季線支撐後跳空站回5/10/20MA"
+      ],
+      "reason_details": [
+        {
+          "reason": "季線支撐後跳空站回5/10/20MA",
+          "score": 4,
+          "score_reasons": [
+            "季線站在半年線之上",
+            "回測季線後收盤守住",
+            "低點貼近季線，回測位置乾淨",
+            "K棒未轉弱",
+            "量能健康放大至20日均量2.2x"
+          ]
+        }
+      ],
+      "weighted_score": 99.264423,
+      "chart_path": "charts/daily_alert/6589_2025-06-01_2026-06-01_kline_ma.png"
+    },
+    {
+      "market": "TWSE",
+      "stock_no": "2453",
+      "stock_name": "凌群",
+      "date": "2026-12-23",
+      "strategy": "群聯策略",
+      "reason": "周月季線上揚首次回測月線",
+      "score": 3,
+      "score_label": "3/5",
+      "score_reasons": [
+        "短中期均線維持多頭排列",
+        "月線與季線同步上揚",
+        "季線站在半年線之上",
+        "收盤仍在季線上方",
+        "量能接近20日均量1.0x"
+      ],
+      "volume_ratio": 0.96,
+      "ma20_slope_pct": 6.13,
+      "ma60_slope_pct": 6.41,
+      "close": 64.8,
+      "volume": 4733755,
+      "ma5": 65.22,
+      "ma10": 64.18,
+      "ma20": 63.06500000000001,
+      "ma60": 57.206666666666656,
+      "source": "data/all_twse/2453_2025-06-01_2026-06-01.csv",
+      "reasons": [
+        "周月季線上揚首次回測月線"
+      ],
+      "reason_details": [
+        {
+          "reason": "周月季線上揚首次回測月線",
+          "score": 3,
+          "score_reasons": [
+            "短中期均線維持多頭排列",
+            "月線與季線同步上揚",
+            "季線站在半年線之上",
+            "收盤仍在季線上方",
+            "量能接近20日均量1.0x"
+          ]
+        }
+      ],
+      "weighted_score": 82.376029,
+      "chart_path": "charts/daily_alert/2453_2025-06-01_2026-06-01_kline_ma.png"
+    },
+    {
+      "market": "TWSE",
+      "stock_no": "3661",
+      "stock_name": "世芯-KY",
+      "date": "2026-12-23",
+      "strategy": "群聯策略",
+      "reason": "周月季線上揚首次回測月線",
+      "score": 3,
+      "score_label": "3/5",
+      "score_reasons": [
+        "短中期均線維持多頭排列",
+        "月線與季線同步上揚",
+        "收盤仍在季線上方"
+      ],
+      "volume_ratio": 0.74,
+      "ma20_slope_pct": 8.26,
+      "ma60_slope_pct": 3.07,
+      "close": 4200.0,
+      "volume": 3154084,
+      "ma5": 4525.0,
+      "ma10": 4317.5,
+      "ma20": 4166.0,
+      "ma60": 3833.3333333333335,
+      "source": "data/all_twse/3661_2025-06-01_2026-06-01.csv",
+      "reasons": [
+        "周月季線上揚首次回測月線"
+      ],
+      "reason_details": [
+        {
+          "reason": "周月季線上揚首次回測月線",
+          "score": 3,
+          "score_reasons": [
+            "短中期均線維持多頭排列",
+            "月線與季線同步上揚",
+            "收盤仍在季線上方"
+          ]
+        }
+      ],
+      "weighted_score": 81.494366,
+      "chart_path": "charts/daily_alert/3661_2025-06-01_2026-06-01_kline_ma.png"
     }
   ],
   "breakout": [
     {
       "market": "TWSE",
-      "stock_no": "6271",
-      "stock_name": "同欣電",
-      "date": "2026-12-22",
+      "stock_no": "2323",
+      "stock_name": "中環",
+      "date": "2026-12-23",
       "strategy": "台積電策略",
       "reason": "均線糾結後帶量紅K",
-      "score": 5,
-      "score_label": "5/5",
-      "score_reasons": [
-        "回測月線後收盤守住",
-        "低點貼近月線，回測位置乾淨",
-        "紅K收在當日相對高位",
-        "量能健康放大至20日均量2.2x",
-        "均線收斂後轉強"
-      ],
-      "volume_ratio": 2.2,
-      "ma20_slope_pct": 2.36,
-      "ma60_slope_pct": -2.29,
-      "close": 218.5,
-      "volume": 9849274,
-      "ma5": 204.8,
-      "ma10": 202.7,
-      "ma20": 203.075,
-      "ma60": 209.90833333333333,
-      "source": "data/all_twse/6271_2025-06-01_2026-06-01.csv",
-      "reasons": [
-        "均線糾結後帶量紅K"
-      ],
-      "reason_details": [
-        {
-          "reason": "均線糾結後帶量紅K",
-          "score": 5,
-          "score_reasons": [
-            "回測月線後收盤守住",
-            "低點貼近月線，回測位置乾淨",
-            "紅K收在當日相對高位",
-            "量能健康放大至20日均量2.2x",
-            "均線收斂後轉強"
-          ]
-        }
-      ],
-      "weighted_score": 123.967021,
-      "chart_path": "charts/daily_alert/6271_2025-06-01_2026-06-01_kline_ma.png"
-    },
-    {
-      "market": "TWSE",
-      "stock_no": "3023",
-      "stock_name": "信邦",
-      "date": "2026-12-22",
-      "strategy": "台積電策略",
-      "reason": "均線糾結後帶量紅K",
-      "score": 5,
-      "score_label": "5/5",
-      "score_reasons": [
-        "回測月線後收盤守住",
-        "紅K收在當日相對高位",
-        "量能健康放大至20日均量2.2x",
-        "均線收斂後轉強",
-        "紅K實體夠大"
-      ],
-      "volume_ratio": 2.15,
-      "ma20_slope_pct": 3.48,
-      "ma60_slope_pct": -4.58,
-      "close": 303.0,
-      "volume": 2876684,
-      "ma5": 285.6,
-      "ma10": 286.85,
-      "ma20": 281.4,
-      "ma60": 285.1666666666667,
-      "source": "data/all_twse/3023_2025-06-01_2026-06-01.csv",
-      "reasons": [
-        "均線糾結後帶量紅K"
-      ],
-      "reason_details": [
-        {
-          "reason": "均線糾結後帶量紅K",
-          "score": 5,
-          "score_reasons": [
-            "回測月線後收盤守住",
-            "紅K收在當日相對高位",
-            "量能健康放大至20日均量2.2x",
-            "均線收斂後轉強",
-            "紅K實體夠大"
-          ]
-        }
-      ],
-      "weighted_score": 121.294461,
-      "chart_path": "charts/daily_alert/3023_2025-06-01_2026-06-01_kline_ma.png"
-    },
-    {
-      "market": "TWSE",
-      "stock_no": "6902",
-      "stock_name": "GOGOLOOK",
-      "date": "2026-12-22",
-      "strategy": "台積電策略",
-      "reason": "季線支撐後跳空站回5/10/20MA",
       "score": 5,
       "score_label": "5/5",
       "score_reasons": [
         "季線站在半年線之上",
-        "回測季線後收盤守住",
-        "低點貼近季線，回測位置乾淨",
-        "紅K收在當日相對高位",
-        "量能健康放大至20日均量1.8x"
-      ],
-      "volume_ratio": 1.81,
-      "ma20_slope_pct": 5.36,
-      "ma60_slope_pct": -1.6,
-      "close": 141.0,
-      "volume": 1270151,
-      "ma5": 126.59999999999991,
-      "ma10": 124.64999999999998,
-      "ma20": 122.97499999999998,
-      "ma60": 132.7816666666667,
-      "source": "data/all_twse/6902_2025-06-01_2026-06-01.csv",
-      "reasons": [
-        "季線支撐後跳空站回5/10/20MA"
-      ],
-      "reason_details": [
-        {
-          "reason": "季線支撐後跳空站回5/10/20MA",
-          "score": 5,
-          "score_reasons": [
-            "季線站在半年線之上",
-            "回測季線後收盤守住",
-            "低點貼近季線，回測位置乾淨",
-            "紅K收在當日相對高位",
-            "量能健康放大至20日均量1.8x"
-          ]
-        }
-      ],
-      "weighted_score": 119.519277,
-      "chart_path": "charts/daily_alert/6902_2025-06-01_2026-06-01_kline_ma.png"
-    },
-    {
-      "market": "TWSE",
-      "stock_no": "6719",
-      "stock_name": "力智",
-      "date": "2026-12-22",
-      "strategy": "台積電策略",
-      "reason": "均線糾結後帶量紅K",
-      "score": 5,
-      "score_label": "5/5",
-      "score_reasons": [
         "回測月線後收盤守住",
-        "低點貼近月線，回測位置乾淨",
         "紅K收在當日相對高位",
-        "量能健康放大至20日均量2.2x",
+        "量能健康放大至20日均量2.7x",
         "均線收斂後轉強"
       ],
-      "volume_ratio": 2.16,
-      "ma20_slope_pct": 1.5,
-      "ma60_slope_pct": -3.58,
-      "close": 178.0,
-      "volume": 1010832,
-      "ma5": 170.9,
-      "ma10": 168.8,
-      "ma20": 168.775,
-      "ma60": 174.14166666666668,
-      "source": "data/all_twse/6719_2025-06-01_2026-06-01.csv",
+      "volume_ratio": 2.72,
+      "ma20_slope_pct": -3.37,
+      "ma60_slope_pct": -0.04,
+      "close": 11.3,
+      "volume": 31326069,
+      "ma5": 10.520000000000001,
+      "ma10": 10.385000000000002,
+      "ma20": 10.752500000000001,
+      "ma60": 10.936,
+      "source": "data/all_twse/2323_2025-06-02_2026-06-02.csv",
       "reasons": [
         "均線糾結後帶量紅K"
       ],
@@ -306,24 +257,114 @@
           "reason": "均線糾結後帶量紅K",
           "score": 5,
           "score_reasons": [
+            "季線站在半年線之上",
             "回測月線後收盤守住",
-            "低點貼近月線，回測位置乾淨",
             "紅K收在當日相對高位",
-            "量能健康放大至20日均量2.2x",
+            "量能健康放大至20日均量2.7x",
             "均線收斂後轉強"
           ]
         }
       ],
-      "weighted_score": 119.023395,
-      "chart_path": "charts/daily_alert/6719_2025-06-01_2026-06-01_kline_ma.png"
+      "weighted_score": 124.0,
+      "chart_path": "charts/daily_alert/2323_2025-06-02_2026-06-02_kline_ma.png"
+    },
+    {
+      "market": "TWSE",
+      "stock_no": "2548",
+      "stock_name": "華固",
+      "date": "2026-12-23",
+      "strategy": "台積電策略",
+      "reason": "均線糾結後帶量紅K",
+      "score": 5,
+      "score_label": "5/5",
+      "score_reasons": [
+        "短中期均線維持多頭排列",
+        "月線與季線同步上揚",
+        "收盤仍在月線上方",
+        "紅K收在當日相對高位",
+        "量能健康放大至20日均量2.2x"
+      ],
+      "volume_ratio": 2.17,
+      "ma20_slope_pct": 5.95,
+      "ma60_slope_pct": 2.02,
+      "close": 115.0,
+      "volume": 7904951,
+      "ma5": 107.99999999999996,
+      "ma10": 103.81999999999998,
+      "ma20": 100.03000000000003,
+      "ma60": 94.69166666666666,
+      "source": "data/all_twse/2548_2025-06-01_2026-06-01.csv",
+      "reasons": [
+        "均線糾結後帶量紅K"
+      ],
+      "reason_details": [
+        {
+          "reason": "均線糾結後帶量紅K",
+          "score": 5,
+          "score_reasons": [
+            "短中期均線維持多頭排列",
+            "月線與季線同步上揚",
+            "收盤仍在月線上方",
+            "紅K收在當日相對高位",
+            "量能健康放大至20日均量2.2x"
+          ]
+        }
+      ],
+      "weighted_score": 123.489496,
+      "chart_path": "charts/daily_alert/2548_2025-06-01_2026-06-01_kline_ma.png"
+    },
+    {
+      "market": "TWSE",
+      "stock_no": "6446",
+      "stock_name": "藥華藥",
+      "date": "2026-12-23",
+      "strategy": "台積電策略",
+      "reason": "均線糾結後帶量紅K",
+      "score": 4,
+      "score_label": "4/5",
+      "score_reasons": [
+        "短中期均線維持多頭排列",
+        "收盤仍在月線上方",
+        "紅K收在當日相對高位",
+        "爆量至20日均量4.0x，需留意追高",
+        "均線收斂後轉強"
+      ],
+      "volume_ratio": 4.03,
+      "ma20_slope_pct": 2.35,
+      "ma60_slope_pct": -1.57,
+      "close": 1445.0,
+      "volume": 11160169,
+      "ma5": 1309.0,
+      "ma10": 1279.5,
+      "ma20": 1261.0,
+      "ma60": 1228.0,
+      "source": "data/all_twse/6446_2025-06-01_2026-06-01.csv",
+      "reasons": [
+        "均線糾結後帶量紅K"
+      ],
+      "reason_details": [
+        {
+          "reason": "均線糾結後帶量紅K",
+          "score": 4,
+          "score_reasons": [
+            "短中期均線維持多頭排列",
+            "收盤仍在月線上方",
+            "紅K收在當日相對高位",
+            "爆量至20日均量4.0x，需留意追高",
+            "均線收斂後轉強"
+          ]
+        }
+      ],
+      "weighted_score": 104.0,
+      "chart_path": "charts/daily_alert/6446_2025-06-01_2026-06-01_kline_ma.png"
     },
     {
       "market": "TPEX",
-      "stock_no": "5490",
-      "stock_name": "同亨",
-      "date": "2026-12-22",
+      "stock_no": "7767",
+      "stock_name": "仁大資訊",
+      "date": "2026-12-23",
       "strategy": "台積電策略",
-      "reason": "均線糾結後帶量紅K",
+      "reason": "10/20MA支撐後跳空站回5/10/20MA",
       "score": 4,
       "score_label": "4/5",
       "score_reasons": [
@@ -331,18 +372,63 @@
         "月線與季線同步上揚",
         "季線站在半年線之上",
         "收盤仍在月線上方",
-        "紅K收在當日相對高位"
+        "K棒未轉弱"
       ],
-      "volume_ratio": 1.85,
-      "ma20_slope_pct": 35.99,
-      "ma60_slope_pct": 13.44,
-      "close": 57.2,
-      "volume": 17117000,
-      "ma5": 50.61999999999999,
-      "ma10": 45.92999999999999,
-      "ma20": 37.59000000000001,
-      "ma60": 29.435000000000002,
-      "source": "data/all_tpex/5490_2025-06-02_2026-06-02.csv",
+      "volume_ratio": 1.61,
+      "ma20_slope_pct": 25.44,
+      "ma60_slope_pct": 20.63,
+      "close": 96.0,
+      "volume": 10646000,
+      "ma5": 95.23999999999998,
+      "ma10": 86.32000000000005,
+      "ma20": 75.10000000000004,
+      "ma60": 58.050833333333344,
+      "source": "data/all_tpex/7767_2025-06-01_2026-06-01.csv",
+      "reasons": [
+        "10/20MA支撐後跳空站回5/10/20MA"
+      ],
+      "reason_details": [
+        {
+          "reason": "10/20MA支撐後跳空站回5/10/20MA",
+          "score": 4,
+          "score_reasons": [
+            "短中期均線維持多頭排列",
+            "月線與季線同步上揚",
+            "季線站在半年線之上",
+            "收盤仍在月線上方",
+            "K棒未轉弱"
+          ]
+        }
+      ],
+      "weighted_score": 104.0,
+      "chart_path": "charts/daily_alert/7767_2025-06-01_2026-06-01_kline_ma.png"
+    },
+    {
+      "market": "TPEX",
+      "stock_no": "6752",
+      "stock_name": "叡揚",
+      "date": "2026-12-23",
+      "strategy": "台積電策略",
+      "reason": "均線糾結後帶量紅K",
+      "score": 4,
+      "score_label": "4/5",
+      "score_reasons": [
+        "短中期均線維持多頭排列",
+        "月線與季線同步上揚",
+        "收盤仍在月線上方",
+        "紅K收在當日相對高位",
+        "量能健康放大至20日均量2.3x"
+      ],
+      "volume_ratio": 2.27,
+      "ma20_slope_pct": 21.99,
+      "ma60_slope_pct": 4.19,
+      "close": 139.5,
+      "volume": 2790000,
+      "ma5": 130.99999999999991,
+      "ma10": 125.9499999999999,
+      "ma20": 109.11499999999998,
+      "ma60": 98.17666666666673,
+      "source": "data/all_tpex/6752_2025-06-02_2026-06-02.csv",
       "reasons": [
         "均線糾結後帶量紅K"
       ],
@@ -353,14 +439,14 @@
           "score_reasons": [
             "短中期均線維持多頭排列",
             "月線與季線同步上揚",
-            "季線站在半年線之上",
             "收盤仍在月線上方",
-            "紅K收在當日相對高位"
+            "紅K收在當日相對高位",
+            "量能健康放大至20日均量2.3x"
           ]
         }
       ],
-      "weighted_score": 104.0,
-      "chart_path": "charts/daily_alert/5490_2025-06-02_2026-06-02_kline_ma.png"
+      "weighted_score": 101.228021,
+      "chart_path": "charts/daily_alert/6752_2025-06-02_2026-06-02_kline_ma.png"
     }
   ]
 }
