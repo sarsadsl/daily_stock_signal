@@ -10,6 +10,7 @@ import math
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime
@@ -320,8 +321,27 @@ def post_json(url: str, payload: dict[str, Any], headers: dict[str, str] | None 
         headers={"Content-Type": "application/json", **(headers or {})},
         method="POST",
     )
-    with urllib.request.urlopen(request, timeout=20) as response:
-        response.read()
+    post_with_retry(request, timeout=20)
+
+
+def post_with_retry(request: urllib.request.Request, timeout: int) -> None:
+    """Retry transient transport failures without retrying API error responses."""
+    for attempt in range(1, 4):
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                response.read()
+            return
+        except urllib.error.HTTPError:
+            raise
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            if attempt == 3:
+                raise
+            delay = 2 ** (attempt - 1)
+            print(
+                f"Notification request failed ({attempt}/3); retrying in {delay}s: {exc}",
+                file=sys.stderr,
+            )
+            time.sleep(delay)
 
 
 def post_multipart(url: str, fields: dict[str, str], files: dict[str, Path]) -> None:
@@ -361,8 +381,7 @@ def post_multipart(url: str, fields: dict[str, str], files: dict[str, Path]) -> 
         headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
         method="POST",
     )
-    with urllib.request.urlopen(request, timeout=30) as response:
-        response.read()
+    post_with_retry(request, timeout=30)
 
 
 def line_image_url(path: Path, base_url: str) -> str:
