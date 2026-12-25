@@ -45,7 +45,7 @@ jobs:
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          # The account ID secret uses the repository's historical misspelling.
+          # Both repository secrets use the historical CLUDFLARE spelling.
+          apiToken: ${{ secrets.CLUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLUDFLARE_ACCOUNT_ID }}
           command: pages deploy site --project-name=daily-stock-signal --branch=main
