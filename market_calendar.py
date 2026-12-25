@@ -26,6 +26,32 @@ DAILY_DATA_READY_HOUR_TAIPEI = 18
 CONFIRMED_EMERGENCY_CLOSURES = {
     date(2026, 10, 23): "薔琵颱風：集中交易市場及櫃買市場全日休市",
 }
+# Cross-check individual dated closure notices even if a same-year calendar is
+# incomplete. 2026-12-25: TWSE 1150207467; 2027-01-01: TWSE 1150207652.
+CONFIRMED_HOLIDAY_CLOSURES = {date(2026, 12, 25), date(2027, 1, 1)}
+
+
+# Annual schedules can roll over to the upcoming year before December ends.
+# These reviewed fallback windows describe scheduled *stock* trading days only;
+# a live, valid TWSE calendar takes precedence and the daily market-data freshness
+# check remains mandatory. Never infer a closure from a missing market-data row.
+# 2026 year-end: TWSE notice 1150207467 (2026-12-11), plus TPEx stock schedule:
+# https://www.twse.com.tw/zh/announcement/announcement/detail.html?1406F680F50611F19A80005056BE3760=
+# https://www.tpex.org.tw/storage/eb_data/11411/114007545811-1.pdf
+# 2027: official TWSE annual schedule retrieved 2026-12-25 (queryYear=2027):
+# https://www.twse.com.tw/zh/trading/holiday.html
+# Weekend closures are handled independently below.
+OFFICIAL_CALENDAR_FALLBACKS = (
+    (date(2026, 12, 25), date(2026, 12, 31), frozenset({date(2026, 12, 25)})),
+    (date(2027, 1, 1), date(2027, 12, 31), frozenset(
+        date.fromisoformat(day) for day in (
+            "2027-01-01", "2027-02-02", "2027-02-03", "2027-02-04", "2027-02-05",
+            "2027-02-08", "2027-02-09", "2027-02-10", "2027-03-01", "2027-04-05",
+            "2027-04-06", "2027-04-30", "2027-06-09", "2027-09-15", "2027-09-28",
+            "2027-10-11", "2027-10-25", "2027-12-24", "2027-12-31",
+        )
+    )),
+)
 
 
 def resolve_target_date(value: str, now: datetime | None = None) -> date:
@@ -48,9 +74,9 @@ def fetch_twse_calendar(year: int) -> list[list[str]]:
                 {"response": "json", "queryYear": str(year - 1911)},
             )
             break
-        except RuntimeError:
+        except (RuntimeError, ValueError) as exc:
             if attempt == CALENDAR_REQUEST_ATTEMPTS:
-                raise
+                raise RuntimeError("TWSE holiday calendar request failed after retries.") from exc
             delay = CALENDAR_RETRY_DELAY_SECONDS * attempt
             print(
                 f"TWSE holiday calendar request failed (attempt "
@@ -58,20 +84,47 @@ def fetch_twse_calendar(year: int) -> list[list[str]]:
             )
             time.sleep(delay)
 
-    if payload.get("stat") != "ok":
-        raise RuntimeError(f"TWSE holiday calendar returned {payload.get('stat')!r}.")
-    return payload.get("data", [])
+    if not isinstance(payload, dict) or payload.get("stat") != "ok":
+        raise RuntimeError("TWSE holiday calendar returned an unsuccessful response.")
+    # The endpoint reports the Gregorian year, but accept its equivalent ROC
+    # year as well. Never silently use a different year's dates.
+    if str(payload.get("queryYear")) not in {str(year), str(year - 1911)}:
+        raise RuntimeError(
+            f"TWSE holiday calendar year mismatch: requested {year}, "
+            f"received {payload.get('queryYear')!r}."
+        )
+    rows = payload.get("data")
+    if not isinstance(rows, list) or not rows:
+        raise RuntimeError("TWSE holiday calendar returned empty or invalid data.")
+    for row in rows:
+        if not isinstance(row, list) or len(row) < 2 or not isinstance(row[0], str):
+            raise RuntimeError("TWSE holiday calendar returned a malformed row.")
+        try:
+            day = date.fromisoformat(row[0])
+        except ValueError as exc:
+            raise RuntimeError("TWSE holiday calendar returned an invalid date.") from exc
+        if day.year != year or day.isoformat() != row[0]:
+            raise RuntimeError(f"TWSE holiday calendar row year/date mismatch: {row[0]!r}.")
+    return rows
 
 
 def is_twse_trading_day(target_date: date) -> bool:
-    if target_date.weekday() >= 5 or target_date in CONFIRMED_EMERGENCY_CLOSURES:
+    if (target_date.weekday() >= 5 or target_date in CONFIRMED_EMERGENCY_CLOSURES
+            or target_date in CONFIRMED_HOLIDAY_CLOSURES):
         return False
 
-    entries = [
-        row
-        for row in fetch_twse_calendar(target_date.year)
-        if row and row[0] == target_date.isoformat()
-    ]
+    try:
+        calendar = fetch_twse_calendar(target_date.year)
+    except RuntimeError as exc:
+        for start, end, closed in OFFICIAL_CALENDAR_FALLBACKS:
+            if start <= target_date <= end:
+                print(f"{exc} Using reviewed official stock-calendar fallback for {target_date}.")
+                return target_date not in closed
+        # An unknown calendar is not a holiday or a confirmed trading day.
+        # Fail visibly outside reviewed coverage, rather than advancing tracking.
+        raise
+
+    entries = [row for row in calendar if row[0] == target_date.isoformat()]
     if not entries:
         return True
 

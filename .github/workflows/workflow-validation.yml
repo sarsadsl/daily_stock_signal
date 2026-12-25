@@ -1,0 +1,42 @@
+name: Validate stock signal workflows
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/**'
+      - 'market_calendar.py'
+      - 'fetch_daily_trades.py'
+      - 'tests/test_market_calendar.py'
+      - 'tests/test_workflow_config.py'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/**'
+      - 'market_calendar.py'
+      - 'fetch_daily_trades.py'
+      - 'tests/test_market_calendar.py'
+      - 'tests/test_workflow_config.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /.github/workflows/*
+            /market_calendar.py
+            /fetch_daily_trades.py
+            /tests/__init__.py
+            /tests/test_market_calendar.py
+            /tests/test_workflow_config.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test calendar and Cloudflare configuration
+        run: python -m unittest tests.test_market_calendar tests.test_workflow_config -v

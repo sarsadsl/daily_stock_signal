@@ -193,7 +193,7 @@ jobs:
         if: steps.market_date.outputs.is_trading_day == 'true'
         uses: cloudflare/wrangler-action@v3
         with:
-          # Keep this spelling to match the existing repository secret CLUDFLARE_API_TOKEN.
+          # Both repository secrets use the historical CLUDFLARE spelling.
           apiToken: ${{ secrets.CLUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          accountId: ${{ secrets.CLUDFLARE_ACCOUNT_ID }}
           command: pages deploy site --project-name=daily-stock-signal --branch=main
