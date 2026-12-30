@@ -1687,9 +1687,15 @@ def run() -> dict[str, Any]:
     realized_units.sort(key=lambda row: (str(row.get("exit_date") or ""), float(row.get("pnl") or 0)), reverse=True)
     unresolved_packages.sort(key=lambda row: (float(row.get("package_return_pct") or 0), str(row.get("signal_date") or "")), reverse=True)
 
+    sig_dates = [str(row.get("signal_date") or "") for row in units if row.get("signal_date")]
+    period_start = min(sig_dates) if sig_dates else "2025-09-19"
+    period_end = str(max((row.get("exit_date") or "" for row in units if row.get("exit_date")), default="2026-06-29"))
+    period_label = f"{period_start} ～ {period_end}"
+
     return {
         "strategy": build_strategy(backtest),
         "backtest": {
+            "period_label": period_label,
             "baseline_full_units": compact_summary(baseline.get("full_units")),
             "baseline_random_unit_stock_test": baseline.get("random_unit_stock_test"),
             "baseline_random_package_stock_test": baseline.get("random_package_stock_test"),

@@ -38,6 +38,7 @@
     "source_title": "MWP-C 報酬率優先低頻加碼策略"
   },
   "backtest": {
+    "period_label": "2025-09-19 ～ 2026-06-29",
     "baseline_full_units": {
       "units": 259,
       "win_rate_pct": 40.15,
