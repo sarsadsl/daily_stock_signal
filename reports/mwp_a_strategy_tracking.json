@@ -516,83 +516,12 @@
     },
     "regime_engine_radar": {
       "as_of_date": "2026-12-29",
-      "recommended_engine": "空頭防禦（暫停 Pullback，僅參考 5 萬超跌反彈或保留現金）",
-      "rs_breakout_candidates": [
-        {
-          "market": "TPEX",
-          "stock_no": "4744",
-          "stock_name": "皇將",
-          "label": "4744 皇將",
-          "date": "2026-12-29",
-          "close": 34.55,
-          "volume_lots": 2395,
-          "rs_20d_diff_pct": 45.33,
-          "volume_ratio": 6.7,
-          "entry_hint": "建議開盤 34.2~35.59 區間介入（-6%硬損 / +8%保本 / +18%守MA10飛）"
-        },
-        {
-          "market": "TWSE",
-          "stock_no": "2464",
-          "stock_name": "盟立",
-          "label": "2464 盟立",
-          "date": "2026-12-29",
-          "close": 201.0,
-          "volume_lots": 53907,
-          "rs_20d_diff_pct": 41.65,
-          "volume_ratio": 1.93,
-          "entry_hint": "建議開盤 198.99~207.03 區間介入（-6%硬損 / +8%保本 / +18%守MA10飛）"
-        },
-        {
-          "market": "TWSE",
-          "stock_no": "3023",
-          "stock_name": "信邦",
-          "label": "3023 信邦",
-          "date": "2026-12-29",
-          "close": 323.5,
-          "volume_lots": 5601,
-          "rs_20d_diff_pct": 25.89,
-          "volume_ratio": 2.86,
-          "entry_hint": "建議開盤 320.26~333.2 區間介入（-6%硬損 / +8%保本 / +18%守MA10飛）"
-        }
-      ],
-      "deep_rebound_candidates": [
-        {
-          "market": "TPEX",
-          "stock_no": "6870",
-          "stock_name": "騰雲*",
-          "label": "6870 騰雲*",
-          "date": "2026-12-29",
-          "close": 124.5,
-          "volume_lots": 2197,
-          "bias20_pct": -75.57,
-          "volume_ratio": 4.34,
-          "entry_hint": "僅建議 5 萬零股半倉短打（開盤 120.77~126.99，+8%停利 / -5%停損 / 急崩宜空手）"
-        },
-        {
-          "market": "TPEX",
-          "stock_no": "6727",
-          "stock_name": "亞泰金屬",
-          "label": "6727 亞泰金屬",
-          "date": "2026-12-29",
-          "close": 244.5,
-          "volume_lots": 1980,
-          "bias20_pct": -9.54,
-          "volume_ratio": 2.28,
-          "entry_hint": "僅建議 5 萬零股半倉短打（開盤 237.16~249.39，+8%停利 / -5%停損 / 急崩宜空手）"
-        },
-        {
-          "market": "TWSE",
-          "stock_no": "8070",
-          "stock_name": "長華*",
-          "label": "8070 長華*",
-          "date": "2026-12-29",
-          "close": 39.35,
-          "volume_lots": 4780,
-          "bias20_pct": -9.15,
-          "volume_ratio": 1.62,
-          "entry_hint": "僅建議 5 萬零股半倉短打（開盤 38.17~40.14，+8%停利 / -5%停損 / 急崩宜空手）"
-        }
-      ]
+      "macro_bull_gate_open": false,
+      "recommended_engine": "空頭防禦中：以下僅供強勢觀察，建議保留現金並對既有持股守 MA10 保護",
+      "stage2_breakout_candidates": [],
+      "high_tight_flag_candidates": [],
+      "rs_breakout_candidates": [],
+      "deep_rebound_candidates": []
     },
     "daily_mwp_c_radar": {
       "as_of_date": "2026-12-29",
@@ -609,37 +538,7 @@
         "summary": "0050 跌破月線與季線且月線下彎，總開關已暫停 Pullback 新建單，僅提供空頭深度超跌觀察。"
       },
       "new_mother_candidates": [],
-      "addon_candidates": [
-        {
-          "radar_kind": "addon_candidate",
-          "category": "addon_candidate",
-          "market": "TPEX",
-          "stock_no": "8415",
-          "stock_name": "大國鋼",
-          "label": "8415 大國鋼",
-          "date": "2026-12-29",
-          "signal_date": "2026-12-08",
-          "strategy": null,
-          "reason": "",
-          "score": null,
-          "score_label": null,
-          "close": 51.0,
-          "volume": null,
-          "ma20": 50.86999999999999,
-          "ma60": null,
-          "ma20_slope5_pct": 8.129,
-          "entry_limit_price": 49.588,
-          "next_open": null,
-          "volume_ratio": null,
-          "weighted_score": null,
-          "tracking_note": "母單仍在持有中，且今日符合 MWP-C 加碼條件。",
-          "mother_signal_date": "2026-12-08",
-          "confirm_date": "2026-12-17",
-          "confirm_reason": "close>MA20+break_signal_high+volume_expand+stronger_than_0050",
-          "entry_status": "新訊號（隔日開盤進場）",
-          "addon_number": 1
-        }
-      ],
+      "addon_candidates": [],
       "watchlist_near_misses": [
         {
           "radar_kind": "watchlist_near_miss",
@@ -943,35 +842,6 @@
       "cooldown_blocked": [],
       "all": [
         {
-          "radar_kind": "addon_candidate",
-          "category": "addon_candidate",
-          "market": "TPEX",
-          "stock_no": "8415",
-          "stock_name": "大國鋼",
-          "label": "8415 大國鋼",
-          "date": "2026-12-29",
-          "signal_date": "2026-12-08",
-          "strategy": null,
-          "reason": "",
-          "score": null,
-          "score_label": null,
-          "close": 51.0,
-          "volume": null,
-          "ma20": 50.86999999999999,
-          "ma60": null,
-          "ma20_slope5_pct": 8.129,
-          "entry_limit_price": 49.588,
-          "next_open": null,
-          "volume_ratio": null,
-          "weighted_score": null,
-          "tracking_note": "母單仍在持有中，且今日符合 MWP-C 加碼條件。",
-          "mother_signal_date": "2026-12-08",
-          "confirm_date": "2026-12-17",
-          "confirm_reason": "close>MA20+break_signal_high+volume_expand+stronger_than_0050",
-          "entry_status": "新訊號（隔日開盤進場）",
-          "addon_number": 1
-        },
-        {
           "radar_kind": "watchlist_near_miss",
           "category": "watchlist_near_miss",
           "market": "TPEX",
@@ -1271,35 +1141,6 @@
       ]
     },
     "daily_pullback_radar_candidates": [
-      {
-        "radar_kind": "addon_candidate",
-        "category": "addon_candidate",
-        "market": "TPEX",
-        "stock_no": "8415",
-        "stock_name": "大國鋼",
-        "label": "8415 大國鋼",
-        "date": "2026-12-29",
-        "signal_date": "2026-12-08",
-        "strategy": null,
-        "reason": "",
-        "score": null,
-        "score_label": null,
-        "close": 51.0,
-        "volume": null,
-        "ma20": 50.86999999999999,
-        "ma60": null,
-        "ma20_slope5_pct": 8.129,
-        "entry_limit_price": 49.588,
-        "next_open": null,
-        "volume_ratio": null,
-        "weighted_score": null,
-        "tracking_note": "母單仍在持有中，且今日符合 MWP-C 加碼條件。",
-        "mother_signal_date": "2026-12-08",
-        "confirm_date": "2026-12-17",
-        "confirm_reason": "close>MA20+break_signal_high+volume_expand+stronger_than_0050",
-        "entry_status": "新訊號（隔日開盤進場）",
-        "addon_number": 1
-      },
       {
         "radar_kind": "watchlist_near_miss",
         "category": "watchlist_near_miss",

@@ -277,6 +277,42 @@ class ForwardMotherLifecycleTests(unittest.TestCase):
         self.assertEqual(res["exit_reason"], "base_breakeven_lock")
         self.assertAlmostEqual(res["return_pct"], 0.8)
 
+    def test_regime_engine_radar_detects_stage2_120_breakout_with_atr_stop(self) -> None:
+        """Stage-2 120日大起漲掃描應能檢出強勢主流突破並計算 ATR 建議停損價。"""
+        from datetime import date, timedelta
+        from run_market_backtest import prepare
+
+        start = date(2026, 1, 1)
+        dates = [(start + timedelta(days=i)).isoformat() for i in range(135)]
+        # Build a clean rising base with final 120-day breakout bar
+        strong_rows = []
+        for i, d in enumerate(dates):
+            if i < 134:
+                c = 80.0 + i * 0.18
+                strong_rows.append(Row("TWSE", "2330", "台積電", d, c - 0.5, c + 1.0, c - 1.0, c, 2_000_000))
+            else:
+                prev_c = strong_rows[-1].close
+                c = round(prev_c * 1.055, 2)
+                strong_rows.append(Row("TWSE", "2330", "台積電", d, prev_c + 0.5, c + 0.2, prev_c, c, 5_000_000))
+
+        # Add weak filler stocks so 2330 ranks >= 82% RS percentile
+        series: tracking.SeriesMap = {
+            ("TWSE", "2330"): (strong_rows, prepare(strong_rows), {r.date: i for i, r in enumerate(strong_rows)}),
+        }
+        for k in range(1, 10):
+            code = f"110{k}"
+            flat = [Row("TWSE", code, f"平盤{k}", d, 50.0, 50.5, 49.5, 50.0, 1_000_000) for d in dates]
+            series[("TWSE", code)] = (flat, prepare(flat), {r.date: i for i, r in enumerate(flat)})
+
+        regime = {"as_of_date": dates[-1], "close": 100.0, "ma20": 98.0, "ma60": 95.0, "gate_open": True}
+        radar = tracking.build_regime_engine_radar(series, dates[-1], regime)
+        self.assertTrue(radar["macro_bull_gate_open"])
+        self.assertEqual(len(radar["stage2_breakout_candidates"]), 1)
+        cand = radar["stage2_breakout_candidates"][0]
+        self.assertEqual(cand["stock_no"], "2330")
+        self.assertGreaterEqual(cand["rs_pct"], 90.0)
+        self.assertLess(cand["init_stop_price"], cand["close"])
+
 
 if __name__ == "__main__":
     unittest.main()
