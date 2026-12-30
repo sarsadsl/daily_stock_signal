@@ -127,6 +127,156 @@ class ForwardMotherLifecycleTests(unittest.TestCase):
         self.assertFalse(records[1]["unresolved"])
         self.assertIn("active formal mother", str(records[1]["lifecycle_filter_reject_reason"]))
 
+    def test_update_forward_record_resolves_and_passes_non_empty_benchmark(self) -> None:
+        """修正迴歸測試：update_forward_record 不可再傳入空 [], {} 給 first_confirmation_index。"""
+        bench_rows = [
+            Row("TWSE", "0050", "元大台灣50", "2026-07-01", 80.0, 80.5, 79.5, 80.0, 1_000_000),
+            Row("TWSE", "0050", "元大台灣50", "2026-07-02", 80.0, 80.5, 79.5, 80.0, 1_000_000),
+            Row("TWSE", "0050", "元大台灣50", "2026-07-03", 80.0, 80.5, 79.5, 80.0, 1_000_000),
+            Row("TWSE", "0050", "元大台灣50", "2026-07-04", 80.0, 80.5, 79.5, 80.0, 1_000_000),
+        ]
+        bench_dates = {row.date: index for index, row in enumerate(bench_rows)}
+        rows = [
+            Row("TWSE", "2330", "台積電", "2026-07-01", 98.0, 100.0, 97.0, 99.0, 1_000_000),
+            Row("TWSE", "2330", "台積電", "2026-07-02", 96.0, 99.0, 95.5, 98.0, 1_000_000),
+            Row("TWSE", "2330", "台積電", "2026-07-03", 99.0, 105.0, 98.5, 104.0, 2_000_000),
+            Row("TWSE", "2330", "台積電", "2026-07-04", 104.0, 106.0, 103.0, 105.0, 1_800_000),
+        ]
+        series = {
+            ("TWSE", "2330"): (
+                rows,
+                {
+                    "ma5": [98.0, 98.0, 100.0, 102.0],
+                    "ma10": [97.0, 97.0, 98.0, 99.0],
+                    "ma20": [96.0, 96.0, 97.0, 97.5],
+                    "vol20": [1_000_000.0, 1_000_000.0, 1_000_000.0, 1_000_000.0],
+                },
+                {row.date: index for index, row in enumerate(rows)},
+            )
+        }
+        record: dict[str, object] = {
+            "id": "TWSE:2330:2026-07-01:base",
+            "unit_type": "base",
+            "market": "TWSE",
+            "stock_no": "2330",
+            "signal_date": "2026-07-01",
+            "entry_date": "2026-07-02",
+            "entry_price": 96.0,
+            "status": "持有中",
+            "unresolved": True,
+        }
+        captured_benchmarks: list[tuple[int, int]] = []
+        orig_fn = tracking.pbv23.first_confirmation_index
+
+        def spy_confirm(r, ind, s_idx, e_idx, b_rows, b_dates):
+            captured_benchmarks.append((len(b_rows), len(b_dates)))
+            return orig_fn(r, ind, s_idx, e_idx, b_rows, b_dates)
+
+        with (
+            patch.object(tracking, "load_benchmark_series", return_value=(bench_rows, bench_dates)),
+            patch.object(tracking.pbv23, "first_confirmation_index", side_effect=spy_confirm),
+        ):
+            changed = tracking.update_forward_record(record, series)
+
+        self.assertTrue(changed)
+        self.assertEqual(captured_benchmarks, [(4, 4)])
+        self.assertEqual(record.get("confirm_date"), "2026-07-03")
+        self.assertIn("stronger_than_0050", str(record.get("confirm_reason")))
+        self.assertIsNotNone(record.get("initial_structure_low"))
+
+    def test_addon_and_exit_candidates_forward_loaded_benchmark(self) -> None:
+        """加碼與出場雷達呼叫時也必須傳入載入的 0050 benchmark。"""
+        dates = [f"2026-07-{day:02d}" for day in range(1, 17)]
+        series = make_series("2330", "台積電", dates)
+        rows, indicators, _ = series[("TWSE", "2330")]
+        indicators["ma20"] = [99.0] * len(rows)
+        bench_rows = [
+            Row("TWSE", "0050", "元大台灣50", d, 80.0, 80.5, 79.5, 80.0, 1_000_000)
+            for d in dates
+        ]
+        bench_dates = {row.date: index for index, row in enumerate(bench_rows)}
+        pkg = {
+            "market": "TWSE",
+            "stock_no": "2330",
+            "stock_name": "台積電",
+            "signal_date": "2026-07-01",
+            "entry_date": "2026-07-02",
+            "entry_price": 97.0,
+            "unit_type": "base",
+            "addon_count": 0,
+            "same_stock_buy_signal_entry_dates": [],
+            "unresolved": True,
+        }
+        seen_confirm: list[int] = []
+        seen_first: list[int] = []
+
+        def spy_reason(*args):
+            seen_confirm.append(len(args[5]))
+            return None
+
+        def spy_first(*args):
+            seen_first.append(len(args[4]))
+            return (None, None)
+
+        with (
+            patch.object(tracking, "load_benchmark_series", return_value=(bench_rows, bench_dates)),
+            patch.object(tracking, "retest_ok", return_value=True),
+            patch.object(tracking.pbv23, "confirmation_reason", side_effect=spy_reason),
+            patch.object(tracking.pbv23, "first_confirmation_index", side_effect=spy_first),
+        ):
+            tracking.addon_candidate_for_package(pkg, series, "2026-07-16")
+            tracking.exit_candidate_for_unit(pkg, series, "2026-07-16")
+
+        self.assertTrue(all(count == len(dates) for count in seen_confirm) and len(seen_confirm) >= 1)
+        self.assertEqual(seen_first, [len(dates)])
+
+    def test_market_regime_gate_blocks_new_mothers_when_bearish(self) -> None:
+        """大盤牛熊總開關關閉時，回檔訊號應轉入觀察名單而非建立新母單。"""
+        series = make_series("2330", "台積電", ["2026-12-24", "2026-12-28"])
+        bear_regime = {
+            "as_of_date": "2026-12-28",
+            "state": "STRICT_BEAR",
+            "label": "空頭逆風（總開關關閉）",
+            "gate_open": False,
+        }
+        with (
+            patch.object(tracking, "latest_pullback_matches", return_value=[candidate("2330", "台積電", "2026-12-28", "TWSE")]),
+            patch.object(tracking, "ma20_slope5_pct", return_value=1.0),
+        ):
+            new_mothers, watchlist, _blocked = tracking.mother_candidate_rows(
+                "2026-12-28",
+                series,
+                [],
+                [],
+                regime=bear_regime,
+            )
+
+        self.assertEqual(new_mothers, [])
+        self.assertEqual(len(watchlist), 1)
+        self.assertTrue(any("大盤體制防禦" in str(msg) for msg in watchlist[0]["failed_checks"]))
+
+    def test_apply_breakeven_lock_protects_confirmed_winner(self) -> None:
+        """取得確認且浮盈達 +15% 後跌破保本線時，應在 +0.8% 觸發保本出場而非抱回 -7%。"""
+        rows = [
+            Row("TWSE", "2330", "台積電", "2026-07-01", 100.0, 101.0, 99.0, 100.0, 1_000_000),
+            Row("TWSE", "2330", "台積電", "2026-07-02", 100.0, 105.0, 99.0, 104.0, 1_000_000),
+            Row("TWSE", "2330", "台積電", "2026-07-03", 104.0, 118.0, 104.0, 116.0, 1_500_000),
+            Row("TWSE", "2330", "台積電", "2026-07-04", 105.0, 106.0, 99.0, 99.5, 1_200_000),
+        ]
+        base_res = {
+            "exit_date": "2026-07-10",
+            "exit_price": 93.0,
+            "holding_days": 8,
+            "return_pct": -7.0,
+            "pnl": -7_000,
+            "exit_reason": "base_hard_stop7",
+            "unresolved": False,
+        }
+        res = tracking.apply_breakeven_lock(rows[1], rows, entry_index=1, confirm_index=2, base_exit_data=base_res)
+        self.assertFalse(res["unresolved"])
+        self.assertEqual(res["exit_reason"], "base_breakeven_lock")
+        self.assertAlmostEqual(res["return_pct"], 0.8)
+
 
 if __name__ == "__main__":
     unittest.main()

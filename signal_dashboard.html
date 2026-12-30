@@ -2200,6 +2200,11 @@
       <div class="metric"><span>訊號日期</span><strong id="metricDate">-</strong></div>
     </section>
 
+    <section id="regimeBanner" style="margin:10px 20px 0;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);display:none;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+      <div><strong id="regimeBannerTitle">0050 大盤體制：-</strong> <span id="regimeBannerDetail" style="color:var(--muted);font-size:13px;margin-left:8px;"></span></div>
+      <button class="mode-button" type="button" data-nav-url="mwp_c_strategy.html">查看策略與雙引擎雷達 →</button>
+    </section>
+
     <main class="content">
       <section class="main-panel">
         <div class="panel-head">
@@ -3597,8 +3602,29 @@
     }, { passive: true });
     window.addEventListener("resize", () => renderTable(sortRows(state.filtered)));
 
+    async function loadMarketRegimeBanner() {
+      try {
+        const res = await fetch(`reports/mwp_a_strategy_tracking.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const payload = await res.json();
+        const r = payload?.tracking?.market_regime;
+        if (!r || !r.label) return;
+        const banner = document.getElementById("regimeBanner");
+        const title = document.getElementById("regimeBannerTitle");
+        const detail = document.getElementById("regimeBannerDetail");
+        if (!banner || !title || !detail) return;
+        title.textContent = `0050 大盤體制：${r.label}`;
+        title.style.color = r.gate_open ? "var(--good, #0f8a62)" : "var(--bad, #d92d43)";
+        detail.textContent = `(${r.as_of_date || "-"} 收盤 ${r.close ?? "-"}｜MA20 ${r.ma20 ?? "-"}｜MA60 ${r.ma60 ?? "-"}) ${r.summary || ""}`;
+        banner.style.display = "flex";
+      } catch (_err) {
+        // Optional banner fails silently when tracking JSON is absent.
+      }
+    }
+
     initTheme();
     loadDefaultData();
+    loadMarketRegimeBanner();
     pollStatus();
   </script>
 </body>

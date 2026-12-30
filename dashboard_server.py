@@ -17,6 +17,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from alert_signals import build_message, write_reports
+from benchmark_data import load_benchmark_series, sync_benchmark_row
 from fetch_daily_trades import FIELDS, clean_float_text, clean_int, parse_iso_date, request_json
 from fetch_market_all import Symbol, fetch_symbol, listed_stock_symbols, read_symbols, write_csv, write_symbols
 from run_market_backtest import STRATEGIES, Row, prepare, read_rows, value_at
@@ -449,6 +450,26 @@ def sync_daily_market_data(
         append_log(f"{today} 尚未公布收盤資料，改用 {target_date}")
     for market in markets:
         append_log(f"{market.upper()} {target_date} 已下載 {len(daily_rows[market])} 筆日資料")
+    benchmark_row = daily_rows.get("twse", {}).get("0050")
+    if benchmark_row:
+        existing_bench, _ = load_benchmark_series()
+        if len(existing_bench) < 70:
+            try:
+                backfill_0050 = fetch_symbol(
+                    market="twse",
+                    symbol=Symbol(code="0050", name="元大台灣50"),
+                    start=target_date - timedelta(days=140),
+                    end=target_date,
+                    sleep_month=0.0,
+                    jitter_month=0,
+                    retries=2,
+                )
+                for b_row in backfill_0050:
+                    sync_benchmark_row(b_row, target_date)
+            except Exception as exc:
+                append_log(f"0050 基準歷史補抓略過：{exc}")
+        sync_benchmark_row(benchmark_row, target_date)
+        append_log(f"0050 基準資料已更新至 {target_date}")
 
     for market, symbol in all_symbols:
         directory = DATA_DIRS[market]
@@ -569,6 +590,22 @@ def sync_market_data(
                 update_status(completed=status_snapshot()["completed"] + 1)
 
     matches.sort(key=lambda item: (item["market"], item["stock_no"], item["strategy"]))
+    if "twse" in markets and limit is None:
+        try:
+            fetched_0050 = fetch_symbol(
+                market="twse",
+                symbol=Symbol(code="0050", name="元大台灣50"),
+                start=today - timedelta(days=45),
+                end=today,
+                sleep_month=0.0,
+                jitter_month=0,
+                retries=2,
+            )
+            if fetched_0050:
+                sync_benchmark_row(fetched_0050[-1], today)
+                append_log(f"0050 基準資料已同步至 {fetched_0050[-1].get('date')}")
+        except Exception as exc:
+            append_log(f"0050 基準資料更新略過：{exc}")
     write_reports(matches, build_message(matches))
     update_status(
         running=False,

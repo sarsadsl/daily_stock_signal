@@ -16,6 +16,7 @@ from typing import Any
 import analyze_pullback_pb_v23_independent_lifecycle as pbv23
 from analyze_mwp_c_consolidation_parameter_sweep import make_base_exit
 from alert_signals import group_matches_for_display
+from benchmark_data import load_benchmark_series, market_regime_snapshot
 from analyze_mwp_technical_filter_experiment import BASE_VARIANT, indicator_pack, value_at
 from analyze_recent_all_signal_backtest import detect_category
 from analyze_recent_breakout_backtest import MIN_SIGNAL_VOLUME_SHARES
@@ -33,6 +34,8 @@ STRATEGY_CODE = "MWP-C"
 STRATEGY_CODE_MEANING = "報酬優先上限型主升段回檔策略"
 ENTRY_DISCOUNT_PCT = 0.02
 BASE_HARD_STOP_PCT = 0.07
+BREAKEVEN_LOCK_TRIGGER_PCT = 0.15
+BREAKEVEN_FLOOR_PCT = 0.008
 ADDON_CATASTROPHIC_CLOSE_PCT = 0.15
 ADDON_LIMIT_PER_MOTHER = int(BASE_VARIANT["max_addons"])
 ADDON_MA20_BAND_PCT = float(BASE_VARIANT["ma20_band_pct"])
@@ -252,9 +255,161 @@ def historical_unit_refresh_failure(row: dict[str, Any], reason: str) -> dict[st
     }
 
 
+def _resolve_benchmark(
+    benchmark_rows: list[Row] | None,
+    benchmark_dates: dict[str, int] | None,
+) -> tuple[list[Row], dict[str, int]]:
+    if benchmark_rows is not None and benchmark_dates is not None:
+        return benchmark_rows, benchmark_dates
+    return load_benchmark_series()
+
+
+def apply_breakeven_lock(
+    entry: Row,
+    rows: list[Row],
+    entry_index: int,
+    confirm_index: int | None,
+    base_exit_data: dict[str, Any],
+    lock_trigger_pct: float = BREAKEVEN_LOCK_TRIGGER_PCT,
+    floor_pct: float = BREAKEVEN_FLOOR_PCT,
+) -> dict[str, Any]:
+    """After confirmation and >=15% unrealized gain, ratchet hard stop floor to +0.8% breakeven."""
+    if confirm_index is None or entry.open <= 0:
+        return base_exit_data
+    base_exit_date = str(base_exit_data.get("exit_date") or rows[-1].date)
+    breakeven_floor = entry.open * (1.0 + floor_pct)
+    armed = False
+    for index in range(entry_index, len(rows)):
+        bar = rows[index]
+        if bar.date > base_exit_date and not base_exit_data.get("unresolved"):
+            break
+        holding_days = index - entry_index + 1
+        if armed:
+            if bar.open <= breakeven_floor:
+                ret = round((bar.open / entry.open - 1.0) * 100.0, 2)
+                return {
+                    **base_exit_data,
+                    "exit_date": bar.date,
+                    "exit_price": round(bar.open, 4),
+                    "holding_days": holding_days,
+                    "return_pct": ret,
+                    "pnl": round(100_000 * ret / 100.0),
+                    "exit_reason": "base_breakeven_gap_lock",
+                    "unresolved": False,
+                }
+            if bar.low <= breakeven_floor:
+                ret = round(floor_pct * 100.0, 2)
+                return {
+                    **base_exit_data,
+                    "exit_date": bar.date,
+                    "exit_price": round(breakeven_floor, 4),
+                    "holding_days": holding_days,
+                    "return_pct": ret,
+                    "pnl": round(100_000 * ret / 100.0),
+                    "exit_reason": "base_breakeven_lock",
+                    "unresolved": False,
+                }
+        if index >= confirm_index and (bar.high / entry.open - 1.0) >= lock_trigger_pct:
+            armed = True
+    return base_exit_data
+
+
+def build_regime_engine_radar(
+    series: SeriesMap,
+    target_date: str,
+    regime: dict[str, Any],
+) -> dict[str, Any]:
+    """Scan daily RS leader breakouts and deep bear oversold rebounds as dual-engine radar."""
+    bench_ret_20d = float(regime.get("ret_20d") or 0.0)
+    rs_candidates: list[dict[str, Any]] = []
+    rebound_candidates: list[dict[str, Any]] = []
+
+    for (market, stock_no), (rows, indicators, dates) in series.items():
+        idx = dates.get(target_date)
+        if idx is None or idx < 65:
+            continue
+        bar = rows[idx]
+        if bar.volume < MIN_SIGNAL_VOLUME_SHARES:
+            continue
+        ma10 = indicators.get("ma10", [None])[idx]
+        ma20 = indicators.get("ma20", [None])[idx]
+        ma60 = indicators.get("ma60", [None])[idx]
+        ma20_5ago = indicators.get("ma20", [None])[idx - 5]
+        avg_vol = sum(r.volume for r in rows[idx - 20 : idx]) / 20.0
+        if avg_vol <= 0:
+            continue
+
+        # 1. RS Leader Breakout: trend aligned + 20d RS >= +10% + 20d high breakout with volume
+        if None not in (ma10, ma20, ma60, ma20_5ago):
+            stock_ret_20d = (bar.close / rows[idx - 20].close - 1.0) * 100.0 if rows[idx - 20].close > 0 else 0.0
+            rs_diff = stock_ret_20d - bench_ret_20d
+            prev_20_high = max(r.close for r in rows[idx - 20 : idx])
+            prev_close = rows[idx - 1].close
+            if (
+                bar.close > float(ma10) > float(ma20) > float(ma60)
+                and float(ma20) > float(ma20_5ago)
+                and rs_diff >= 10.0
+                and bar.close > prev_20_high
+                and bar.close > bar.open
+                and prev_close > 0
+                and (bar.close / prev_close - 1.0) >= 0.025
+                and bar.volume >= avg_vol * 1.5
+                and (bar.close / float(ma20) - 1.0) <= 0.18
+            ):
+                rs_candidates.append({
+                    "market": market,
+                    "stock_no": stock_no,
+                    "stock_name": bar.stock_name,
+                    "label": f"{stock_no} {bar.stock_name}".strip(),
+                    "date": bar.date,
+                    "close": round(bar.close, 2),
+                    "volume_lots": round(bar.volume / 1000),
+                    "rs_20d_diff_pct": round(rs_diff, 2),
+                    "volume_ratio": round(bar.volume / avg_vol, 2),
+                    "entry_hint": f"建議開盤 {round(bar.close * 0.99, 2)}~{round(bar.close * 1.03, 2)} 區間介入（-6%硬損 / +8%保本 / +18%守MA10飛）",
+                })
+
+        # 2. Deep Oversold Rebound: 20d bias <= -9%, 12d drop >= 15%, volume bullish reversal
+        if ma20 and float(ma20) > 0 and bar.volume >= 1_500_000 and bar.volume >= avg_vol * 1.6:
+            bias20 = (bar.close / float(ma20) - 1.0) * 100.0
+            recent_high = max(r.high for r in rows[idx - 12 : idx])
+            span = bar.high - bar.low
+            if (
+                bias20 <= -9.0
+                and recent_high > 0
+                and (bar.close / recent_high - 1.0) <= -0.15
+                and span > 0
+                and bar.close > bar.open
+                and (bar.close - bar.low) / span >= 0.65
+            ):
+                rebound_candidates.append({
+                    "market": market,
+                    "stock_no": stock_no,
+                    "stock_name": bar.stock_name,
+                    "label": f"{stock_no} {bar.stock_name}".strip(),
+                    "date": bar.date,
+                    "close": round(bar.close, 2),
+                    "volume_lots": round(bar.volume / 1000),
+                    "bias20_pct": round(bias20, 2),
+                    "volume_ratio": round(bar.volume / avg_vol, 2),
+                    "entry_hint": f"僅建議 5 萬零股半倉短打（開盤 {round(bar.close * 0.97, 2)}~{round(bar.close * 1.02, 2)}，+8%停利 / -5%停損 / 急崩宜空手）",
+                })
+
+    rs_candidates.sort(key=lambda item: (item["rs_20d_diff_pct"], item["volume_ratio"]), reverse=True)
+    rebound_candidates.sort(key=lambda item: (abs(item["bias20_pct"]), item["volume_ratio"]), reverse=True)
+    return {
+        "as_of_date": target_date,
+        "recommended_engine": "多頭雙刀（RS 強勢突破 + MWP-C 回檔）" if regime.get("gate_open") else "空頭防禦（暫停 Pullback，僅參考 5 萬超跌反彈或保留現金）",
+        "rs_breakout_candidates": rs_candidates[:20],
+        "deep_rebound_candidates": rebound_candidates[:20],
+    }
+
+
 def refresh_historical_unresolved_units(
     units: list[dict[str, Any]],
     series: SeriesMap,
+    benchmark_rows: list[Row] | None = None,
+    benchmark_dates: dict[str, int] | None = None,
 ) -> list[dict[str, Any]]:
     """Continue historical open units without making them formal forward positions.
 
@@ -266,6 +421,7 @@ def refresh_historical_unresolved_units(
     forward-record lifecycle, radar, or same-stock cooldown.
     """
 
+    resolved_benchmark_rows, resolved_benchmark_dates = _resolve_benchmark(benchmark_rows, benchmark_dates)
     source_units = [row for row in units if row.get("unresolved")]
     base_exits: dict[tuple[str, str, str], tuple[dict[str, Any], int, dict[str, int]]] = {}
 
@@ -280,7 +436,9 @@ def refresh_historical_unresolved_units(
         entry_index = dates.get(str(unit.get("entry_date") or ""))
         if signal_index is None or entry_index is None:
             continue
-        confirm_index, _ = pbv23.first_confirmation_index(rows, indicators, signal_index, entry_index, [], {})
+        confirm_index, _ = pbv23.first_confirmation_index(
+            rows, indicators, signal_index, entry_index, resolved_benchmark_rows, resolved_benchmark_dates,
+        )
         base_exits[historical_unit_key(unit)] = (
             BASE_EXIT_POLICY(rows[entry_index], rows, indicators, signal_index, entry_index, confirm_index),
             entry_index,
@@ -566,12 +724,14 @@ def mother_candidate_rows(
     series: SeriesMap,
     packages: list[dict[str, Any]],
     forward_records: list[dict[str, Any]] | None = None,
+    regime: dict[str, Any] | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     new_mothers: list[dict[str, Any]] = []
     watchlist: list[dict[str, Any]] = []
     blocked: list[dict[str, Any]] = []
     active_by_stock = active_package_by_stock(packages)
     forward_records = forward_records or []
+    regime_gate_open = True if regime is None else bool(regime.get("gate_open", True))
 
     for item in latest_pullback_matches(target_date):
         bundle = find_series(series, str(item.get("market")), str(item.get("stock_no")))
@@ -585,6 +745,8 @@ def mother_candidate_rows(
         next_open = rows[signal_index + 1].open if signal_index + 1 < len(rows) else None
         max_entry = round(float(item["close"]) * (1 - ENTRY_DISCOUNT_PCT), 4)
         failed: list[str] = []
+        if not regime_gate_open and regime is not None:
+            failed.append(f"大盤體制防禦（{regime.get('label', '非多頭')}，總開關已暫停 Pullback 新母單）")
         if slope is None or slope <= 0:
             failed.append("MA20 5-day slope <= 0")
         if next_open is not None and next_open > max_entry:
@@ -647,9 +809,12 @@ def addon_candidate_for_package(
     package: dict[str, Any],
     series: SeriesMap,
     target_date: str,
+    benchmark_rows: list[Row] | None = None,
+    benchmark_dates: dict[str, int] | None = None,
 ) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
     if int(package.get("addon_count") or 0) >= ADDON_LIMIT_PER_MOTHER:
         return None, None
+    resolved_benchmark_rows, resolved_benchmark_dates = _resolve_benchmark(benchmark_rows, benchmark_dates)
     bundle = find_series(series, str(package.get("market")), str(package.get("stock_no")))
     if not bundle:
         return None, None
@@ -681,7 +846,9 @@ def addon_candidate_for_package(
     start = max(base_entry_index, latest_index - ADDON_MAX_WAIT)
     end = latest_index - ADDON_MIN_WAIT
     for cursor in range(start, end + 1):
-        reason = pbv23.confirmation_reason(rows, indicators, signal_index, base_entry_index, cursor, [], {})
+        reason = pbv23.confirmation_reason(
+            rows, indicators, signal_index, base_entry_index, cursor, resolved_benchmark_rows, resolved_benchmark_dates,
+        )
         if reason:
             confirm_reason = reason
             confirm_date = rows[cursor].date
@@ -705,7 +872,14 @@ def addon_candidate_for_package(
     return candidate, None
 
 
-def exit_candidate_for_unit(unit: dict[str, Any], series: SeriesMap, target_date: str) -> dict[str, Any] | None:
+def exit_candidate_for_unit(
+    unit: dict[str, Any],
+    series: SeriesMap,
+    target_date: str,
+    benchmark_rows: list[Row] | None = None,
+    benchmark_dates: dict[str, int] | None = None,
+) -> dict[str, Any] | None:
+    resolved_benchmark_rows, resolved_benchmark_dates = _resolve_benchmark(benchmark_rows, benchmark_dates)
     bundle = find_series(series, str(unit.get("market")), str(unit.get("stock_no")))
     if not bundle:
         return None
@@ -724,12 +898,22 @@ def exit_candidate_for_unit(unit: dict[str, Any], series: SeriesMap, target_date
         entry_index = dates.get(str(unit.get("entry_date") or ""))
         if signal_index is None or entry_index is None:
             return None
-        confirm_index, _ = pbv23.first_confirmation_index(rows, indicators, signal_index, entry_index, [], {})
-        exit_data = BASE_EXIT_POLICY(entry=rows[entry_index], rows=rows, indicators=indicators, signal_index=signal_index, entry_index=entry_index, confirm_index=confirm_index)
+        confirm_index, _ = pbv23.first_confirmation_index(
+            rows, indicators, signal_index, entry_index, resolved_benchmark_rows, resolved_benchmark_dates,
+        )
+        exit_data = apply_breakeven_lock(
+            rows[entry_index],
+            rows,
+            entry_index,
+            confirm_index,
+            BASE_EXIT_POLICY(entry=rows[entry_index], rows=rows, indicators=indicators, signal_index=signal_index, entry_index=entry_index, confirm_index=confirm_index),
+        )
         if not exit_data.get("unresolved") and str(exit_data.get("exit_date") or "") == target_date:
             exit_reason = str(exit_data.get("exit_reason") or "")
             if "hard_stop" in exit_reason:
                 reason = "母單觸發 7% 停損"
+            elif "breakeven" in exit_reason:
+                reason = "母單確認+15%後回測保本線，落袋保護出場"
             elif "catastrophic" in exit_reason:
                 reason = "母單觸發災難停損"
             elif "consolidation_structure_close_break" in exit_reason:
@@ -762,10 +946,16 @@ def build_daily_radar(
     backtest: dict[str, Any],
     series: SeriesMap,
     forward_records: list[dict[str, Any]] | None = None,
+    benchmark_rows: list[Row] | None = None,
+    benchmark_dates: dict[str, int] | None = None,
+    regime: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    resolved_benchmark_rows, resolved_benchmark_dates = _resolve_benchmark(benchmark_rows, benchmark_dates)
     target_date = latest_market_date(series)
+    resolved_regime = regime if regime is not None else market_regime_snapshot(resolved_benchmark_rows, target_date)
     empty = {
         "as_of_date": target_date,
+        "regime": resolved_regime,
         "new_mother_candidates": [],
         "addon_candidates": [],
         "watchlist_near_misses": [],
@@ -786,13 +976,16 @@ def build_daily_radar(
         series,
         packages,
         forward_records,
+        regime=resolved_regime,
     )
 
     addon_candidates: list[dict[str, Any]] = []
     for package in packages:
         if not package.get("unresolved"):
             continue
-        candidate, addon_block = addon_candidate_for_package(package, series, target_date)
+        candidate, addon_block = addon_candidate_for_package(
+            package, series, target_date, resolved_benchmark_rows, resolved_benchmark_dates,
+        )
         if candidate:
             addon_candidates.append(candidate)
         if addon_block:
@@ -802,13 +995,14 @@ def build_daily_radar(
         candidate
         for unit in units
         if unit.get("unresolved")
-        for candidate in [exit_candidate_for_unit(unit, series, target_date)]
+        for candidate in [exit_candidate_for_unit(unit, series, target_date, resolved_benchmark_rows, resolved_benchmark_dates)]
         if candidate
     ]
 
     flattened = new_mothers + addon_candidates + watchlist + exit_candidates + blocked
     return {
         "as_of_date": target_date,
+        "regime": resolved_regime,
         "new_mother_candidates": new_mothers,
         "addon_candidates": addon_candidates,
         "watchlist_near_misses": watchlist,
@@ -888,9 +1082,15 @@ def append_forward_candidates(records: list[dict[str, Any]], radar: dict[str, An
     return changed
 
 
-def update_forward_record(record: dict[str, Any], series: SeriesMap) -> bool:
+def update_forward_record(
+    record: dict[str, Any],
+    series: SeriesMap,
+    benchmark_rows: list[Row] | None = None,
+    benchmark_dates: dict[str, int] | None = None,
+) -> bool:
     if record.get("status") in {"已出場", "次日開盤未達進場條件", FORWARD_DUPLICATE_STATUS}:
         return False
+    resolved_benchmark_rows, resolved_benchmark_dates = _resolve_benchmark(benchmark_rows, benchmark_dates)
     bundle = find_series(series, str(record.get("market")), str(record.get("stock_no")))
     if not bundle:
         return False
@@ -931,8 +1131,16 @@ def update_forward_record(record: dict[str, Any], series: SeriesMap) -> bool:
 
     entry = rows[entry_index]
     if record.get("unit_type") == "base":
-        confirm_index, confirm_reason = pbv23.first_confirmation_index(rows, indicators, signal_index, entry_index, [], {})
-        exit_data = BASE_EXIT_POLICY(entry, rows, indicators, signal_index, entry_index, confirm_index)
+        confirm_index, confirm_reason = pbv23.first_confirmation_index(
+            rows, indicators, signal_index, entry_index, resolved_benchmark_rows, resolved_benchmark_dates,
+        )
+        exit_data = apply_breakeven_lock(
+            entry,
+            rows,
+            entry_index,
+            confirm_index,
+            BASE_EXIT_POLICY(entry, rows, indicators, signal_index, entry_index, confirm_index),
+        )
         if confirm_reason and not record.get("confirm_reason"):
             record["confirm_reason"] = confirm_reason
             record["confirm_date"] = rows[confirm_index].date if confirm_index is not None else None
@@ -968,9 +1176,12 @@ def sync_forward_records(
     radar: dict[str, Any],
     series: SeriesMap,
     records: list[dict[str, Any]] | None = None,
+    benchmark_rows: list[Row] | None = None,
+    benchmark_dates: dict[str, int] | None = None,
 ) -> list[dict[str, Any]]:
     if records is None:
         records = load_json(FORWARD_JSON, [])
+    resolved_benchmark_rows, resolved_benchmark_dates = _resolve_benchmark(benchmark_rows, benchmark_dates)
     changed = append_forward_candidates(records, radar)
     for record in records:
         for key in ("status", "base_status", "addon_status"):
@@ -978,7 +1189,7 @@ def sync_forward_records(
             if normalized != record.get(key):
                 record[key] = normalized
                 changed = True
-        changed = update_forward_record(record, series) or changed
+        changed = update_forward_record(record, series, resolved_benchmark_rows, resolved_benchmark_dates) or changed
     changed = reconcile_duplicate_forward_mothers(records, series) or changed
     records.sort(key=lambda row: (str(row.get("signal_date") or ""), str(row.get("id") or "")), reverse=True)
     if changed or not FORWARD_JSON.exists():
@@ -1005,6 +1216,7 @@ def build_strategy(backtest: dict[str, Any]) -> dict[str, Any]:
             "月線回檔型態還要搭配月線結構沒有剛發生明顯轉弱，避免把趨勢已壞掉的個股當成健康回檔。",
         ],
         "entry_rule_items": [
+            "大盤總開關開啟：0050 需站上 MA20 與 MA60、MA20 > MA60 且斜率 > 0（非多頭自動進入防禦觀望，不新開 Pullback 母單）。",
             "必須先出現上面任一種主升段回檔型態。",
             "20MA 5 日斜率 > 0。",
             "同一檔股票不能已有仍在進行中的母單生命週期。",
@@ -1012,16 +1224,17 @@ def build_strategy(backtest: dict[str, Any]) -> dict[str, Any]:
             "正式進場還必須滿足次一交易日開盤價 <= 訊號日收盤價 x 0.98。",
         ],
         "addon_rule": "加碼訊號只允許出現在母單仍持有期間；每個母單生命週期最多 1 筆加碼，必須回測 MA20 1.9% 範圍內，且前 10 個交易日不能有同股買進或買進候選。加碼單本身仍沿用原本固定結構低點，不跟著 30 日整理低點一起上移。",
-        "risk_rule": "母單有 7% 硬停損；母單只有在盤中高點突破前一段 30 日整理區高點後，才會把那段 30 日區間低點上移成新的防守線；母單收盤跌破 MA20 與最新 30 日整理低點時，隔日開盤出場。加碼單仍採固定結構低點與 15% 收盤災難停損；母單出場時會同步關閉所有加碼單。",
+        "risk_rule": "母單有 7% 硬停損；一旦確認強於 0050 且最高浮盈曾達 +15% 以上，硬停損會自動上移至 +0.8% 保本線（鎖住本金與手續費）；只有在盤中高點突破前一段 30 日整理區高點後，才會將防守線上移成 30 日區間低點並守到跌破 MA20 與整理低點隔日開盤出場。",
         "risk_rule_items": [
             "母單進場後立即有 7% 硬停損；若隔日跳空低於停損價，則以開盤價出場。",
+            "母單取得 0050 確認且盤中最高浮盈曾達 +15% 以上後，強制將底線上移至 +0.8% 保本線，杜絕大賺抱回虧損。",
             "母單若盤中高點突破前一段 30 日整理區高點，就把那段 30 日區間最低 low 上移成新的整理低點防守線。",
             "母單收盤若同時跌破 MA20 與最新 30 日整理低點，採隔日開盤出場。",
             "加碼單仍沿用原本固定結構低點；收盤跌破 MA20 與固定結構低點時出場，另保留 15% 收盤災難停損。",
             "只要母單先出場，所有仍持有中的加碼單都會同步關閉。",
         ],
-        "take_profit_rule": "目前沒有獨立的固定百分比停利，也沒有到價就先落袋的機械式停利。MWP-C 的獲利母單原則上續抱，只有在走出新的 30 日整理區並再次突破後，防守線才會往上抬；之後若收盤跌破 MA20 與最新整理低點，才在隔日開盤出場。若到資料截止日仍未觸發，回測就先以最新收盤價估值。",
-        "technical_filter": "MA20 5 日斜率大於 0",
+        "take_profit_rule": "不設固定獲利上限！確認並獲利超過 +15% 後即啟動「+0.8% 保本線」防守，其餘空間交給「MA20 + 最新 30 日整理低點」讓強勢主升段盡情發揮。未觸發前以最新收盤價估值。",
+        "technical_filter": "0050 多頭總開關 + MA20 5 日斜率大於 0 + 確認後+15%保本鎖利",
         "source_title": strategy_source.get("title"),
     }
 
@@ -1033,11 +1246,15 @@ def run() -> dict[str, Any]:
     packages = backtest.get("packages", [])
     baseline = backtest.get("baseline_without_filter", {})
     series = make_series_map()
+    benchmark_rows, benchmark_dates = load_benchmark_series()
+    target_date = latest_market_date(series)
+    regime = market_regime_snapshot(benchmark_rows, target_date)
     forward_records = load_json(FORWARD_JSON, [])
-    radar = build_daily_radar(backtest, series, forward_records)
-    forward_records = sync_forward_records(radar, series, forward_records)
+    radar = build_daily_radar(backtest, series, forward_records, benchmark_rows, benchmark_dates, regime=regime)
+    forward_records = sync_forward_records(radar, series, forward_records, benchmark_rows, benchmark_dates)
+    regime_engine_radar = build_regime_engine_radar(series, target_date or "", regime) if target_date else {}
 
-    continued_historical_units = refresh_historical_unresolved_units(units, series)
+    continued_historical_units = refresh_historical_unresolved_units(units, series, benchmark_rows, benchmark_dates)
     unresolved_units = [compact_unit(row) for row in continued_historical_units if row.get("unresolved")]
     realized_units = [compact_unit(row) for row in units if not row.get("unresolved")]
     realized_units.extend(compact_unit(row) for row in continued_historical_units if not row.get("unresolved"))
@@ -1074,6 +1291,8 @@ def run() -> dict[str, Any]:
         },
         "tracking": {
             "as_of_daily_signal_date": radar.get("as_of_date"),
+            "market_regime": regime,
+            "regime_engine_radar": regime_engine_radar,
             "daily_mwp_c_radar": radar,
             "daily_pullback_radar_candidates": radar.get("all", []),
             "formal_forward_records": forward_records,
