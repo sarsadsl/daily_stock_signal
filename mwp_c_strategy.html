@@ -208,6 +208,12 @@
     .chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--muted); font-size: 12px; font-weight: 800; }
     :root[data-theme="dark"] .chip { background: #1d2531; }
+    .tier-badge { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 800; vertical-align: middle; margin-left: 4px; }
+    .tier-s { background: rgba(37, 99, 235, 0.14); color: var(--blue); border: 1px solid rgba(37, 99, 235, 0.35); }
+    .tier-a { background: rgba(201, 130, 18, 0.14); color: var(--amber); border: 1px solid rgba(201, 130, 18, 0.35); }
+    .broker-link { display: inline-flex; align-items: center; margin-top: 4px; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line); background: var(--soft); color: var(--blue); font-size: 11px; font-weight: 700; text-decoration: none; }
+    .broker-link:hover { border-color: var(--blue); }
+    .chip-meta { display: block; margin-top: 3px; font-size: 11px; color: var(--muted); line-height: 1.35; }
     .empty { padding: 18px; color: var(--muted); text-align: center; }
     .site-footer { margin: 8px 20px 0; padding: 12px 14px; border: 1px solid rgba(21, 32, 51, 0.18); background: rgba(255, 255, 255, 0.48); color: var(--muted); font-size: 12px; text-align: center; }
     @media (max-width: 980px) { .topbar, .content { grid-template-columns: 1fr; } .actions { justify-content: flex-start; } .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -240,14 +246,15 @@
     </section>
 
     <section style="padding: 16px 20px 0;">
-      <div class="panel" aria-label="0050大盤體制總開關">
+      <div class="panel" aria-label="0050大盤體制與外投籌碼總開關">
         <div class="panel-head">
-          <h2>0050 大盤牛熊總開關</h2>
+          <h2>0050 大盤牛熊總開關 ＋ 全市場外投籌碼溫度計</h2>
           <span class="count" id="regimeBadge">讀取中</span>
         </div>
-        <div class="panel-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:center;">
+        <div class="panel-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px;align-items:center;">
           <div class="mini-card"><h3>體制燈號</h3><div class="big" id="regimeLabel">-</div><p id="regimeDate">-</p></div>
           <div class="mini-card"><h3>0050 均線架構</h3><div class="big" id="regimeClose">-</div><p id="regimeMa">-</p></div>
+          <div class="mini-card"><h3>10日外投籌碼溫度計（N4b）</h3><div class="big" id="chipFlow10d">-</div><p id="chipFlowDetail">-</p></div>
           <div class="mini-card" style="grid-column:span 2;"><h3>總開關決策說明</h3><p id="regimeSummary" style="font-size:13px;color:var(--ink);margin-top:4px;">讀取中...</p></div>
         </div>
       </div>
@@ -326,21 +333,28 @@
         </div>
 
         <div class="side-card">
-          <div class="panel-head"><h2>純技術雙引擎 2.0 雷達（PF 2.18）</h2><span class="count" id="engineRadarMode">-</span></div>
+          <div class="panel-head"><h2>純做多四核籌碼雷達 3.0（S級 PF 2.60 / A級擴量）</h2><span class="count" id="engineRadarMode">-</span></div>
           <div class="panel-body">
-            <div class="note" id="engineRadarNote">經 2024–2026 完整三年 2,002 檔、50 檔分散固定 10 萬與 1.0% 雙倍滑價壓力測試驗證：雙引擎合體 509 筆、勝率 46.8%、PF 2.18（雙倍滑價 PF 2.02）、三年淨利 +240.6 萬、MDD -12.3%、P/DD 5.01。紀律核心：突破日實體強收（CLV ≥ 0.72）、隔日不追高（開盤 ≤ +1.5%）、+10% 啟動保本與 3.8×ATR 寬吊燈讓獲利飛、大盤空頭守 MA20。</div>
-            <h3 style="margin:14px 0 6px;font-size:14px;">🏆 Stage-2 120日強攻大起漲 2.0（RS ≥ 85 · 漲幅 ≥ 4.5% · CLV ≥ 0.72）</h3>
+            <div class="note" id="engineRadarNote">100% 純做多雙層分級（2024–2026 全市場 2,002 檔＋1.0% 雙倍滑價＋嚴格 OOS 驗證）：💎 <strong>S級精銳</strong>（482~502 筆、PF 2.51~2.60、MDD -10.5%、P/DD 5.93、OOS 半年 PF 4.89）；🚀 <strong>A級擴量</strong>（804~900 筆、PF 2.08~2.10、三年總利 +378~438 萬）。官方免費免驗證碼每日自動同步三大法人、資券、當沖比與集保 400 張大戶%。紀律：限開盤不追高、+10% 啟動保本與 3.8×ATR 寬吊燈、+12% 零風險加碼 1 單位、空頭守 MA20。</div>
+            <h3 style="margin:14px 0 6px;font-size:14px;">🏆 Stage-2 120日大起漲（首破120日高 · 法人買超 · 當沖≤50%/52%）</h3>
             <div class="table-wrap radar-wrap">
               <table class="radar-table">
-                <thead><tr><th>股票</th><th>RS / 成交額</th><th>收盤 / 限開盤(±1.5%)</th><th>ATR 停損與寬吊燈規則</th></tr></thead>
+                <thead><tr><th>股票 / 分級</th><th>RS / 籌碼與大戶</th><th>收盤 / 限開盤</th><th>止損 / +12%加碼與提示</th></tr></thead>
                 <tbody id="rsEngineRows"><tr><td colspan="4" class="empty">讀取中...</td></tr></tbody>
               </table>
             </div>
-            <h3 style="margin:14px 0 6px;font-size:14px;">⚡ 高檔回測守支撐→再突破續攻 RB25（RS ≥ 84 · 回測5%~22%守季線再破25日高）</h3>
+            <h3 style="margin:14px 0 6px;font-size:14px;">⚡ RB25 高檔回測守季線再突破（回測5%~22%守季線再破25日高 · 法人買超）</h3>
             <div class="table-wrap radar-wrap">
               <table class="radar-table">
-                <thead><tr><th>股票</th><th>RS / 成交額</th><th>收盤 / 限開盤(±1.5%)</th><th>ATR 停損與結構提示</th></tr></thead>
+                <thead><tr><th>股票 / 分級</th><th>RS / 籌碼與大戶</th><th>收盤 / 限開盤</th><th>止損 / +12%加碼與提示</th></tr></thead>
                 <tbody id="reboundEngineRows"><tr><td colspan="4" class="empty">讀取中...</td></tr></tbody>
+              </table>
+            </div>
+            <h3 style="margin:14px 0 6px;font-size:14px;">🔥 融券軋空點火（Q7）＋ 資減券增法人買（Q3）</h3>
+            <div class="table-wrap radar-wrap">
+              <table class="radar-table">
+                <thead><tr><th>股票 / 類型</th><th>券資比 / 法人大戶</th><th>收盤 / 限開盤</th><th>止損 / +12%加碼與提示</th></tr></thead>
+                <tbody id="squeezeEngineRows"><tr><td colspan="4" class="empty">讀取中...</td></tr></tbody>
               </table>
             </div>
           </div>
@@ -547,6 +561,41 @@
       `).join("") || `<tr><td colspan="6" class="empty">正式 MWP-C 追蹤尚未開始記錄。</td></tr>`;
     }
 
+    function fmtSigned(value, unit = "") {
+      const n = Number(value);
+      if (!Number.isFinite(n)) return "-";
+      const sign = n > 0 ? "+" : "";
+      return `${sign}${n.toLocaleString("zh-TW", { maximumFractionDigits: 1 })}${unit}`;
+    }
+
+    function renderEngineRow(row, isSqueeze = false) {
+      const tierCls = row.tier === "S" ? "tier-s" : "tier-a";
+      const tierText = row.tier_label || (row.tier === "S" ? "💎 S級精銳" : "🚀 A級擴量");
+      const brokerHref = row.broker_url || `https://www.wantgoo.com/stock/${encodeURIComponent(row.stock_no || "")}/major-investors/main-trend`;
+      const instTxt = row.inst_net_lots != null ? `法人 ${fmtSigned(row.inst_net_lots, "張")}` : "法人 -";
+      const dtTxt = row.daytrade_pct != null ? `當沖 ${fmtNum(row.daytrade_pct)}%` : "";
+      const whaleTxt = row.tdcc_400_pct != null
+        ? `400張大戶 ${fmtNum(row.tdcc_400_pct)}%${row.tdcc_400_chg != null ? ` (${fmtSigned(row.tdcc_400_chg)}%)` : ""}`
+        : "";
+      const midTop = isSqueeze
+        ? `券資比 ${fmtNum(row.short_ratio_pct)}% · 5日券 ${fmtSigned(row.short_5d_chg, "張")}`
+        : `RS ${fmtNum(row.rs_pct)} · ${fmtNum(row.turnover_m)}億`;
+      const midSub = [instTxt, dtTxt, whaleTxt].filter(Boolean).join("｜");
+      const pyTxt = row.pyramid_trigger_price != null ? ` · +12%加碼 ${fmtNum(row.pyramid_trigger_price)}` : "";
+      const subTag = isSqueeze && row.squeeze_type ? `${row.squeeze_type} · ` : "";
+      return `
+        <tr>
+          <td>
+            <strong>${escapeHtml(row.label)}<span class="tier-badge ${tierCls}">${escapeHtml(tierText)}</span></strong>
+            <small>${escapeHtml(subTag)}${escapeHtml(marketLabel(row.market))} · ${fmtNum(row.volume_ratio)}x 量${row.clv != null ? ` · CLV ${fmtNum(row.clv)}` : ""}</small>
+            <a class="broker-link" href="${escapeHtml(brokerHref)}" target="_blank" rel="noopener">🔍 查券商分點</a>
+          </td>
+          <td class="status-good"><strong>${escapeHtml(midTop)}</strong><span class="chip-meta">${escapeHtml(midSub)}</span></td>
+          <td><strong>${fmtNum(row.close)}</strong><small>限開 ${escapeHtml(row.entry_zone || "-")}</small></td>
+          <td><strong>止損 ${fmtNum(row.init_stop_price)}${escapeHtml(pyTxt)}</strong><small>${escapeHtml(row.entry_hint)}</small></td>
+        </tr>`;
+    }
+
     function renderRegimeAndEngines(regime, engineRadar) {
       const r = regime || {};
       const badge = document.getElementById("regimeBadge");
@@ -569,6 +618,26 @@
       if (sumEl) sumEl.textContent = r.summary || "-";
 
       const er = engineRadar || {};
+      const flow = er.market_chip_flow || {};
+      const flowEl = document.getElementById("chipFlow10d");
+      const flowDetailEl = document.getElementById("chipFlowDetail");
+      if (flowEl) {
+        if (flow.available && flow.net_10d_billion != null) {
+          flowEl.textContent = fmtSigned(flow.net_10d_billion, " 億");
+          flowEl.className = "big " + (flow.net_10d_billion > -200 ? "status-good" : (flow.net_10d_billion > -800 ? "status-warn" : "status-bad"));
+        } else {
+          flowEl.textContent = "尚無資料";
+          flowEl.className = "big status-warn";
+        }
+      }
+      if (flowDetailEl) {
+        if (flow.available) {
+          flowDetailEl.textContent = `${flow.label || "-"}｜近1日 ${fmtSigned(flow.net_1d_billion, "億")}｜近5日 ${fmtSigned(flow.net_5d_billion, "億")}`;
+        } else {
+          flowDetailEl.textContent = "待每日籌碼同步後更新（TWSE/TPEX/TDCC 官方免費資料）";
+        }
+      }
+
       const modeEl = document.getElementById("engineRadarMode");
       if (modeEl) {
         modeEl.textContent = er.recommended_engine || "-";
@@ -578,24 +647,20 @@
       const s2Rows = er.stage2_breakout_candidates || er.rs_breakout_candidates || [];
       const rsBody = document.getElementById("rsEngineRows");
       if (rsBody) {
-        rsBody.innerHTML = s2Rows.map(row => `
-          <tr>
-            <td><strong>${escapeHtml(row.label)}</strong><br><small>${escapeHtml(marketLabel(row.market))} · ${fmtNum(row.volume_ratio)}x 量${row.clv != null ? ` · CLV ${fmtNum(row.clv)}` : ""}</small></td>
-            <td class="status-good">RS ${fmtNum(row.rs_pct)}<br><small>${fmtNum(row.turnover_m)} 億</small></td>
-            <td>${fmtNum(row.close)}<br><small>開 ${escapeHtml(row.entry_zone || "-")}</small></td>
-            <td><strong>止損 ${fmtNum(row.init_stop_price)}</strong><br><small>${escapeHtml(row.entry_hint)}</small></td>
-          </tr>`).join("") || `<tr><td colspan="4" class="empty">今日無符合 Stage-2 120日強攻大起漲 2.0 候選。</td></tr>`;
+        rsBody.innerHTML = s2Rows.map(row => renderEngineRow(row, false)).join("")
+          || `<tr><td colspan="4" class="empty">今日無符合 Stage-2 120日大起漲（S級／A級）候選。</td></tr>`;
       }
       const flRows = er.rebreakout_candidates || er.high_tight_flag_candidates || er.deep_rebound_candidates || [];
       const rebBody = document.getElementById("reboundEngineRows");
       if (rebBody) {
-        rebBody.innerHTML = flRows.map(row => `
-          <tr>
-            <td><strong>${escapeHtml(row.label)}</strong><br><small>${escapeHtml(marketLabel(row.market))} · ${fmtNum(row.volume_ratio)}x 量${row.clv != null ? ` · CLV ${fmtNum(row.clv)}` : ""}</small></td>
-            <td class="status-good">RS ${fmtNum(row.rs_pct)}<br><small>${fmtNum(row.turnover_m)} 億</small></td>
-            <td>${fmtNum(row.close)}<br><small>開 ${escapeHtml(row.entry_zone || "-")}</small></td>
-            <td><strong>止損 ${fmtNum(row.init_stop_price)}</strong><br><small>${escapeHtml(row.entry_hint)}</small></td>
-          </tr>`).join("") || `<tr><td colspan="4" class="empty">今日無符合高檔回測守支撐→再突破續攻（RB25）候選。</td></tr>`;
+        rebBody.innerHTML = flRows.map(row => renderEngineRow(row, false)).join("")
+          || `<tr><td colspan="4" class="empty">今日無符合 RB25 高檔回測守季線再突破候選。</td></tr>`;
+      }
+      const sqRows = er.squeeze_candidates || [];
+      const sqBody = document.getElementById("squeezeEngineRows");
+      if (sqBody) {
+        sqBody.innerHTML = sqRows.map(row => renderEngineRow(row, true)).join("")
+          || `<tr><td colspan="4" class="empty">今日無符合融券軋空（Q7）或資減券增法人買（Q3）候選。</td></tr>`;
       }
     }
 

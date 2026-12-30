@@ -17,6 +17,7 @@ import analyze_pullback_pb_v23_independent_lifecycle as pbv23
 from analyze_mwp_c_consolidation_parameter_sweep import make_base_exit
 from alert_signals import group_matches_for_display
 from benchmark_data import load_benchmark_series, market_regime_snapshot
+from chip_data import load_chips_window
 from analyze_mwp_technical_filter_experiment import BASE_VARIANT, indicator_pack, value_at
 from analyze_recent_all_signal_backtest import detect_category
 from analyze_recent_breakout_backtest import MIN_SIGNAL_VOLUME_SHARES
@@ -330,19 +331,188 @@ def _compute_ma_at(rows: list[Row], period: int, idx: int) -> float | None:
     return sum(r.close for r in rows[idx + 1 - period : idx + 1]) / float(period)
 
 
+def _compute_market_chip_flow(
+    series: SeriesMap,
+    chips_dates: list[str],
+    chips_by_date: dict[str, dict[str, list[int]]],
+    target_date: str,
+) -> dict[str, Any]:
+    """計算全市場外資＋投信近 1 日／5 日／10 日累計淨買賣超（億元）。"""
+    if not chips_dates or target_date not in chips_by_date:
+        return {
+            "available": False,
+            "as_of_date": None,
+            "net_1d_billion": None,
+            "net_5d_billion": None,
+            "net_10d_billion": None,
+            "days_covered": 0,
+            "state": "NO_CHIP_DATA",
+            "label": "無籌碼資料",
+        }
+
+    recent_dates = chips_dates[-10:]
+    daily_flows: list[tuple[str, float]] = []
+    for d_str in recent_dates:
+        day_map = chips_by_date.get(d_str) or {}
+        total_ntd = 0.0
+        for stock_key_str, vals in day_map.items():
+            if ":" not in stock_key_str or len(vals) < 2:
+                continue
+            mkt, code = stock_key_str.split(":", 1)
+            bundle = series.get((mkt, code))
+            if not bundle:
+                continue
+            rows, _, dates = bundle
+            r_idx = dates.get(d_str)
+            if r_idx is None:
+                continue
+            close_px = rows[r_idx].close
+            if close_px > 0:
+                total_ntd += (vals[0] + vals[1]) * close_px
+        daily_flows.append((d_str, total_ntd / 1e8))
+
+    net_1d = round(daily_flows[-1][1], 1) if daily_flows else 0.0
+    net_5d = round(sum(v for _, v in daily_flows[-5:]), 1) if daily_flows else 0.0
+    net_10d = round(sum(v for _, v in daily_flows), 1) if daily_flows else 0.0
+
+    if net_10d > -200.0:
+        state = "ELITE_OPEN"
+        label = "外投健康偏多（> -200億）"
+    elif net_10d > -800.0:
+        state = "CAUTIOUS_SCALE"
+        label = "外投溫和調節（-800億～-200億）"
+    else:
+        state = "OUTFLOW_ALERT"
+        label = "外投大幅撤退警戒（≤ -800億）"
+
+    return {
+        "available": True,
+        "as_of_date": recent_dates[-1],
+        "net_1d_billion": net_1d,
+        "net_5d_billion": net_5d,
+        "net_10d_billion": net_10d,
+        "days_covered": len(daily_flows),
+        "state": state,
+        "label": label,
+    }
+
+
+def _extract_stock_chips(
+    stock_key_str: str,
+    stock_no: str,
+    bar_volume: float,
+    chips_dates: list[str],
+    chips_by_date: dict[str, dict[str, list[int]]],
+    tdcc_latest: dict[str, Any],
+    has_today_chips: bool,
+) -> dict[str, Any]:
+    """提取單一標的當日與近 5 日三大法人、融資融券、當沖比與集保 400張／1000張大戶% 指標。"""
+    tdcc_stocks = tdcc_latest.get("stocks") or {}
+    tdcc_row = tdcc_stocks.get(stock_no)
+    tdcc_400_pct = float(tdcc_row[0]) if tdcc_row and len(tdcc_row) >= 1 and tdcc_row[0] is not None else None
+    tdcc_1000_pct = float(tdcc_row[1]) if tdcc_row and len(tdcc_row) >= 2 and tdcc_row[1] is not None else None
+    tdcc_400_chg = float(tdcc_row[3]) if tdcc_row and len(tdcc_row) >= 4 and tdcc_row[3] is not None else None
+    tdcc_date = tdcc_latest.get("date")
+
+    if not has_today_chips:
+        return {
+            "has_chips": False,
+            "foreign_net_lots": None,
+            "trust_net_lots": None,
+            "dealer_net_lots": None,
+            "inst_net_lots": None,
+            "inst_5d_lots": None,
+            "margin_5d_chg": None,
+            "short_1d_chg": None,
+            "short_5d_chg": None,
+            "margin_bal": None,
+            "short_bal": None,
+            "short_ratio_pct": None,
+            "short_5d_growth_pct": None,
+            "daytrade_pct": None,
+            "tdcc_400_pct": tdcc_400_pct,
+            "tdcc_1000_pct": tdcc_1000_pct,
+            "tdcc_400_chg": tdcc_400_chg,
+            "tdcc_date": tdcc_date,
+        }
+
+    recent_5 = chips_dates[-5:]
+    cur_date = chips_dates[-1]
+    rec0 = (chips_by_date.get(cur_date) or {}).get(stock_key_str) or [0, 0, 0, 0, 0, 0, 0, 0]
+    f0, t0, d0, _mc0, mb0, sc0, sb0, dt0 = (rec0 + [0] * 8)[:8]
+
+    inst_5d_shares = 0
+    margin_5d_chg = 0
+    short_5d_chg = 0
+    for d_str in recent_5:
+        r = (chips_by_date.get(d_str) or {}).get(stock_key_str)
+        if not r:
+            continue
+        r8 = (r + [0] * 8)[:8]
+        inst_5d_shares += r8[0] + r8[1] + r8[2]
+        margin_5d_chg += r8[3]
+        short_5d_chg += r8[5]
+
+    sb_5ago = max(0, sb0 - short_5d_chg)
+    if sb_5ago > 0:
+        short_5d_growth_pct = round(((sb0 - sb_5ago) / float(sb_5ago)) * 100.0, 1)
+    elif sb0 >= 200:
+        short_5d_growth_pct = 100.0
+    else:
+        short_5d_growth_pct = 0.0
+
+    short_ratio_pct = round((sb0 / float(mb0)) * 100.0, 1) if mb0 > 0 else 0.0
+    daytrade_pct = round((dt0 / float(bar_volume)) * 100.0, 1) if bar_volume > 0 and dt0 > 0 else 0.0
+
+    return {
+        "has_chips": True,
+        "foreign_net_lots": round(f0 / 1000.0, 1),
+        "trust_net_lots": round(t0 / 1000.0, 1),
+        "dealer_net_lots": round(d0 / 1000.0, 1),
+        "inst_net_lots": round((f0 + t0 + d0) / 1000.0, 1),
+        "inst_5d_lots": round(inst_5d_shares / 1000.0, 1),
+        "margin_5d_chg": int(margin_5d_chg),
+        "short_1d_chg": int(sc0),
+        "short_5d_chg": int(short_5d_chg),
+        "margin_bal": int(mb0),
+        "short_bal": int(sb0),
+        "short_ratio_pct": short_ratio_pct,
+        "short_5d_growth_pct": short_5d_growth_pct,
+        "daytrade_pct": daytrade_pct,
+        "tdcc_400_pct": tdcc_400_pct,
+        "tdcc_1000_pct": tdcc_1000_pct,
+        "tdcc_400_chg": tdcc_400_chg,
+        "tdcc_date": tdcc_date,
+    }
+
+
 def build_regime_engine_radar(
     series: SeriesMap,
     target_date: str,
     regime: dict[str, Any],
+    chips_window: tuple[list[str], dict[str, dict[str, list[int]]], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """掃描通過 2024–2026 完整三年 50 檔分散與 1.0% 雙倍滑價壓力測試的純技術雙引擎 2.0：
-    1) Stage-2 120日強攻大起漲 2.0（RS>=85、日成交>=1億、首破120日收盤新高、漲幅>=4.5%、CLV>=0.72、不追隔日跳空<=+1.5%）
-       → 單獨 409 筆、勝率 45.5%、PF 2.12、三年全勝（1.79 / 1.65 / 3.77）
-    2) 高檔回測守支撐→再突破續攻 RB25（RS>=84、高檔回測5%~22%守季線MA60、首度帶量強紅再突破25日新高、CLV>=0.72）
-       → 單獨 116 筆、勝率 51.7%、PF 2.32、三年全勝（1.18 / 3.22 / 3.38）
-    雙引擎合體（CHAMP_5，搭配全市場廣度 b20 < 58% 避開過熱高潮）：
-       → 509 筆、勝率 46.8%、PF 2.18（雙倍滑價 1.0% 仍 PF 2.02）、三年淨利 +240.6 萬、MDD -12.3%、P/DD 5.01
+    """純做多四核籌碼雷達 3.0（雙層分級：💎 S級精銳 + 🚀 A級擴量）。
+
+    經 2024–2026 完整三年全市場 2,002 檔（IS 訓練期＋2026 下半年嚴格 OOS Walk-Forward）
+    與 1.0% 雙倍滑價實測驗證：
+    - 💎 S級精銳（U5/U2 標準）：482~502 筆、PF 2.51~2.60（雙倍滑價 2.34~2.42）、三年淨利 +311萬~+314萬、MDD -10.5%、P/DD 5.93；OOS 半年 PF 4.89、淨利 +27.7 萬
+    - 🚀 A級擴量（E1/E7 標準）：804~900 筆、PF 2.08~2.10（雙倍滑價 1.93~1.95）、三年淨利 +378萬~+438萬、P/DD 4.78~5.36；OOS 半年 38~57 筆均正報酬
+
+    四大純做多核心：
+    1) Stage-2 120日大起漲（首破120日高＋三大法人買超＋低當沖過熱濾網）
+    2) RB25 高檔回測守季線再突破（回測5%~22%守季線再破25日高＋法人買超）
+    3) Q7 高券資比融券軋空點火（券資比>=8%/12%＋5日融券增＋5日法人買＋帶量破5日高）
+    4) Q3 資減券增法人買（破20日高＋法人買＋5日融資減＋融券大增）
     """
+    if chips_window is None:
+        chips_dates, chips_by_date, tdcc_latest = load_chips_window(target_date, window_days=20)
+    else:
+        chips_dates, chips_by_date, tdcc_latest = chips_window
+
+    has_today_chips = bool(chips_dates and target_date in chips_by_date)
+    market_chip_flow = _compute_market_chip_flow(series, chips_dates, chips_by_date, target_date)
+
     # 第一階段：計算全市場橫斷面 RS 百分位（20日與60日等權混合）以及全市場站上 MA20 廣度（b20）
     rs_scores: list[tuple[float, tuple[str, str]]] = []
     breadth_above_ma20 = 0
@@ -373,6 +543,7 @@ def build_regime_engine_radar(
 
     stage2_candidates: list[dict[str, Any]] = []
     rebreakout_candidates: list[dict[str, Any]] = []
+    squeeze_candidates: list[dict[str, Any]] = []
 
     for key, (rows, indicators, dates) in series.items():
         market, stock_no = key
@@ -381,10 +552,10 @@ def build_regime_engine_radar(
             continue
         bar = rows[idx]
         turnover_m = (bar.close * bar.volume) / 1_000_000.0
-        if turnover_m < 100.0 or bar.volume < 800_000:
+        if turnover_m < 80.0 or bar.volume < 500_000:
             continue
         rs_pct = rs_pct_map.get(key, 0.0)
-        if rs_pct < 84.0:
+        if rs_pct < 75.0:
             continue
 
         ma10 = indicators.get("ma10", [None])[idx]
@@ -393,6 +564,7 @@ def build_regime_engine_radar(
         ma60_10 = indicators.get("ma60", [None])[idx - 10] if idx >= 10 else None
         ma120 = _compute_ma_at(rows, 120, idx)
         avg_vol20 = sum(r.volume for r in rows[idx - 20 : idx]) / 20.0
+        avg_vol5 = sum(r.volume for r in rows[idx - 5 : idx]) / 5.0
         if avg_vol20 <= 0 or None in (ma10, ma20, ma60, ma60_10, ma120):
             continue
         if not (bar.close > float(ma10) > float(ma20) > float(ma60) >= float(ma120) * 0.98 and float(ma60) > float(ma60_10)):
@@ -404,34 +576,45 @@ def build_regime_engine_radar(
             continue
         day_ret = bar.close / prev_c - 1.0
         clv = (bar.close - bar.low) / span
-        if clv < 0.72:
+        if clv < 0.68:
             continue
         vol_ratio = bar.volume / avg_vol20
+        vma5_ratio = avg_vol5 / avg_vol20
+        max_vol60 = max(r.volume for r in rows[idx - 60 : idx])
+        is_60d_blowoff = (bar.volume >= max_vol60 * 1.15) and (vol_ratio >= 4.5)
 
         atr14 = _compute_atr14_at(rows, idx)
         init_stop_dist = min(bar.close * 0.085, max(bar.close * 0.045, atr14 * 2.4))
         init_stop_price = round(bar.close - init_stop_dist, 2)
         init_stop_pct = round((init_stop_dist / bar.close) * 100.0, 1) if bar.close > 0 else 8.5
-        entry_zone = f"{round(bar.close * 0.985, 2)}~{round(bar.close * 1.015, 2)}"
+        pyramid_trigger_price = round(bar.close * 1.12, 2)
 
-        prev_120_hi = max(r.close for r in rows[idx - 120 : idx])
-        prev_day_120_hi = max(r.close for r in rows[idx - 121 : idx - 1])
-        is_120_first = (bar.close > prev_120_hi) and (rows[idx - 1].close <= prev_day_120_hi)
+        stock_key_str = f"{market}:{stock_no}"
+        chips = _extract_stock_chips(
+            stock_key_str,
+            stock_no,
+            bar.volume,
+            chips_dates,
+            chips_by_date,
+            tdcc_latest,
+            has_today_chips,
+        )
+        inst_ok = (not has_today_chips) or ((chips["inst_net_lots"] or 0.0) > 0.0)
+        dtr = float(chips["daytrade_pct"] or 0.0)
+        broker_url = f"https://www.wantgoo.com/stock/{stock_no}/major-investors/main-trend"
 
-        # 1. Stage-2 120日強攻大起漲 2.0（RS>=85、實體強攻>=+4.5%、CLV>=0.72、量>=1.5x、不追隔日跳空<=+1.5%）
-        if (
-            is_120_first
-            and rs_pct >= 85.0
-            and (bar.close / float(ma60) - 1.0) <= 0.28
-            and day_ret >= 0.045
-            and vol_ratio >= 1.5
-        ):
-            stage2_candidates.append({
+        def _base_item(tier: str, engine_code: str, max_gap_pct: float, extra: dict[str, Any]) -> dict[str, Any]:
+            tier_label = "💎 S級精銳" if tier == "S" else "🚀 A級擴量"
+            entry_zone = f"{round(bar.close * 0.985, 2)}~{round(bar.close * (1.0 + max_gap_pct / 100.0), 2)}"
+            return {
                 "market": market,
                 "stock_no": stock_no,
                 "stock_name": bar.stock_name,
                 "label": f"{stock_no} {bar.stock_name}".strip(),
                 "date": bar.date,
+                "engine": engine_code,
+                "tier": tier,
+                "tier_label": tier_label,
                 "close": round(bar.close, 2),
                 "day_ret_pct": round(day_ret * 100.0, 2),
                 "clv": round(clv, 2),
@@ -441,12 +624,56 @@ def build_regime_engine_radar(
                 "atr14": round(atr14, 2),
                 "init_stop_price": init_stop_price,
                 "init_stop_pct": init_stop_pct,
+                "pyramid_trigger_price": pyramid_trigger_price,
                 "entry_zone": entry_zone,
-                "entry_hint": f"限開盤≤+1.5%｜止損 {init_stop_price} (-{init_stop_pct}%)｜+10%保本+1.5%與3.8×ATR寬吊燈｜15日汰弱｜空頭守MA20",
-            })
+                "max_gap_pct": max_gap_pct,
+                "broker_url": broker_url,
+                **chips,
+                **extra,
+            }
 
-        # 2. 高檔回測守支撐→再突破續攻 RB25（不與 120 日首破重疊，專抓主升段高檔回測後再突破前高）
-        if not is_120_first and (bar.close / float(ma60) - 1.0) <= 0.35 and day_ret >= 0.03 and vol_ratio >= 1.4:
+        prev_120_hi = max(r.close for r in rows[idx - 120 : idx])
+        prev_day_120_hi = max(r.close for r in rows[idx - 121 : idx - 1])
+        is_120_first = (bar.close > prev_120_hi) and (rows[idx - 1].close <= prev_day_120_hi)
+
+        # 1. Stage-2 120日大起漲（S級精銳 / A級擴量）
+        if is_120_first and (bar.close / float(ma60) - 1.0) <= 0.30 and not is_60d_blowoff and inst_ok:
+            is_s = (
+                rs_pct >= 82.0
+                and turnover_m >= 100.0
+                and bar.volume >= 800_000
+                and clv >= 0.72
+                and day_ret >= 0.030
+                and vol_ratio >= 1.5
+                and vma5_ratio >= 0.90
+                and (not has_today_chips or dtr <= 50.0)
+            )
+            is_a = (
+                rs_pct >= 80.0
+                and turnover_m >= 80.0
+                and clv >= 0.70
+                and day_ret >= 0.030
+                and vol_ratio >= 1.4
+                and vma5_ratio >= 0.85
+                and (not has_today_chips or dtr <= 52.0)
+            )
+            if is_s or is_a:
+                tier = "S" if is_s else "A"
+                max_gap = 1.5 if is_s else 2.0
+                stage2_candidates.append(_base_item(
+                    tier,
+                    "STAGE2_120",
+                    max_gap,
+                    {
+                        "entry_hint": (
+                            f"限開盤≤+{max_gap}%｜止損 {init_stop_price} (-{init_stop_pct}%)｜"
+                            f"+10%保本與3.8×ATR吊燈｜達 {pyramid_trigger_price} (+12%) 零風險加碼1單位"
+                        ),
+                    },
+                ))
+
+        # 2. RB25 高檔回測守季線再突破（S級精銳 / A級擴量）
+        if not is_120_first and (bar.close / float(ma60) - 1.0) <= 0.35 and not is_60d_blowoff and inst_ok:
             prev_25_hi = max(r.close for r in rows[idx - 25 : idx])
             prev_day_25_hi = max(r.close for r in rows[idx - 26 : idx - 1])
             if bar.close > prev_25_hi and rows[idx - 1].close <= prev_day_25_hi:
@@ -455,28 +682,106 @@ def build_regime_engine_radar(
                 pb_low = min(r.low for r in rows[peak_idx + 1 : idx])
                 pullback_pct = ((peak_hi - pb_low) / peak_hi) * 100.0 if peak_hi > 0 else 0.0
                 if 5.0 <= pullback_pct <= 22.0 and pb_low >= float(ma60) * 0.97:
-                    rebreakout_candidates.append({
-                        "market": market,
-                        "stock_no": stock_no,
-                        "stock_name": bar.stock_name,
-                        "label": f"{stock_no} {bar.stock_name}".strip(),
-                        "date": bar.date,
-                        "close": round(bar.close, 2),
-                        "day_ret_pct": round(day_ret * 100.0, 2),
-                        "clv": round(clv, 2),
-                        "turnover_m": round(turnover_m, 1),
-                        "rs_pct": rs_pct,
-                        "pullback_pct": round(pullback_pct, 1),
-                        "volume_ratio": round(vol_ratio, 2),
-                        "atr14": round(atr14, 2),
-                        "init_stop_price": init_stop_price,
-                        "init_stop_pct": init_stop_pct,
-                        "entry_zone": entry_zone,
-                        "entry_hint": f"高檔回測-{round(pullback_pct, 1)}%守季線再破25日高｜限開盤≤+1.5%｜止損 {init_stop_price}｜3.8×ATR寬吊燈",
-                    })
+                    is_s = (
+                        rs_pct >= 82.0
+                        and turnover_m >= 100.0
+                        and bar.volume >= 800_000
+                        and clv >= 0.72
+                        and day_ret >= 0.030
+                        and vol_ratio >= 1.4
+                        and (not has_today_chips or dtr <= 50.0)
+                    )
+                    is_a = (
+                        rs_pct >= 80.0
+                        and turnover_m >= 80.0
+                        and clv >= 0.70
+                        and day_ret >= 0.028
+                        and vol_ratio >= 1.3
+                        and (not has_today_chips or dtr <= 52.0)
+                    )
+                    if is_s or is_a:
+                        tier = "S" if is_s else "A"
+                        max_gap = 1.5 if is_s else 2.0
+                        rebreakout_candidates.append(_base_item(
+                            tier,
+                            "RB25",
+                            max_gap,
+                            {
+                                "pullback_pct": round(pullback_pct, 1),
+                                "entry_hint": (
+                                    f"回測-{round(pullback_pct, 1)}%守季線再破25日高｜限開盤≤+{max_gap}%｜"
+                                    f"止損 {init_stop_price}｜達 {pyramid_trigger_price} (+12%) 加碼"
+                                ),
+                            },
+                        ))
 
-    stage2_candidates.sort(key=lambda item: (item["rs_pct"], item["turnover_m"]), reverse=True)
-    rebreakout_candidates.sort(key=lambda item: (item["rs_pct"], item["turnover_m"]), reverse=True)
+        # 3 & 4. 融券軋空點火（Q7）＋ 資減券增法人買（Q3）——純做多空頭回補噴出核心
+        if has_today_chips and day_ret >= 0.025 and dtr <= 55.0:
+            prev_5_hi = max(r.close for r in rows[idx - 5 : idx])
+            prev_20_hi = max(r.close for r in rows[idx - 20 : idx])
+            short_ratio = float(chips["short_ratio_pct"] or 0.0)
+            short_5d = int(chips["short_5d_chg"] or 0)
+            short_1d = int(chips["short_1d_chg"] or 0)
+            margin_5d = int(chips["margin_5d_chg"] or 0)
+            inst_5d = float(chips["inst_5d_lots"] or 0.0)
+            inst_1d = float(chips["inst_net_lots"] or 0.0)
+            short_5d_g = float(chips["short_5d_growth_pct"] or 0.0)
+
+            q7_s = (
+                bar.close > prev_5_hi
+                and vol_ratio >= 1.25
+                and inst_5d > 0.0
+                and short_ratio >= 12.0
+                and short_5d >= 150
+            )
+            q7_a = (
+                bar.close > prev_5_hi
+                and vol_ratio >= 1.25
+                and inst_5d > 0.0
+                and short_ratio >= 8.0
+                and short_5d >= 100
+            )
+            q3_hit = (
+                bar.close > prev_20_hi
+                and inst_1d > 0.0
+                and margin_5d <= 0
+                and (
+                    (short_1d >= 100 and (short_1d * 1000.0 / bar.volume) >= 0.015)
+                    or (short_5d >= 200 and short_5d_g >= 30.0)
+                )
+            )
+            if q7_s or q7_a or q3_hit:
+                if q7_s:
+                    tier = "S"
+                    sq_type = "🔥 Q7高券資比軋空"
+                elif q3_hit and rs_pct >= 82.0 and dtr <= 50.0:
+                    tier = "S"
+                    sq_type = "🧲 Q3資減券增法人買"
+                elif q7_a:
+                    tier = "A"
+                    sq_type = "🔥 Q7融券軋空擴量"
+                else:
+                    tier = "A"
+                    sq_type = "🧲 Q3資減券增擴量"
+                max_gap = 1.5 if tier == "S" else 2.0
+                squeeze_candidates.append(_base_item(
+                    tier,
+                    "Q7_SQUEEZE" if (q7_s or q7_a) else "Q3_MARGIN_SHORT",
+                    max_gap,
+                    {
+                        "squeeze_type": sq_type,
+                        "entry_hint": (
+                            f"{sq_type}（券資比 {short_ratio}% · 5日券+{short_5d}張）｜"
+                            f"限開盤≤+{max_gap}%｜止損 {init_stop_price}｜達 {pyramid_trigger_price} (+12%) 加碼"
+                        ),
+                    },
+                ))
+
+    sort_key = lambda item: (1 if item["tier"] == "S" else 0, item["rs_pct"], item["turnover_m"])
+    stage2_candidates.sort(key=sort_key, reverse=True)
+    rebreakout_candidates.sort(key=sort_key, reverse=True)
+    squeeze_candidates.sort(key=sort_key, reverse=True)
+
     macro_bull = bool(
         regime.get("close") is not None
         and regime.get("ma20") is not None
@@ -484,22 +789,39 @@ def build_regime_engine_radar(
         and float(regime["close"]) > float(regime["ma60"])
         and float(regime["ma20"]) > float(regime["ma60"])
     )
+    flow_10d = market_chip_flow.get("net_10d_billion")
+    flow_avail = bool(market_chip_flow.get("available"))
+    chip_gate_s = (not flow_avail) or (flow_10d is not None and flow_10d > -200.0)
+    chip_gate_a = (not flow_avail) or (flow_10d is not None and flow_10d > -800.0)
+
     if not macro_bull:
-        rec_msg = f"空頭防禦中（廣度 b20={breadth_ma20_pct}%）：以下僅供強勢觀察，建議保留現金並對既有持股守 MA20 保護"
+        rec_msg = f"🛡️ 空頭防禦中（0050 空頭，廣度 {breadth_ma20_pct}%）：僅供強勢軋空與領頭羊觀察，建議保留現金並對既有持股守 MA20"
+    elif flow_avail and not chip_gate_a:
+        rec_msg = f"🛡️ 外投撤退警戒（10日外投 {flow_10d:+.1f} 億 ≤ -800億）：暫緩追高開新倉，嚴守停損與既有部位保本"
+    elif flow_avail and not chip_gate_s:
+        rec_msg = f"🚀 A級謹慎擴量（10日外投 {flow_10d:+.1f} 億，廣度 {breadth_ma20_pct}%）：優先鎖定 💎 S級精銳與高券資比軋空，控管單筆倉位"
     elif breadth_overheat:
-        rec_msg = f"多頭過熱警戒（廣度 b20={breadth_ma20_pct}% ≥ 58%）：市場短期過熱，建議暫緩追高或嚴控開盤 ≤ +1.5%"
+        rec_msg = f"⚠️ 多頭過熱警戒（廣度 {breadth_ma20_pct}% ≥ 58%）：優先篩選 💎 S級精銳並嚴格不追開盤跳空 > +1.5%"
     else:
-        rec_msg = f"多頭精準開火（廣度 b20={breadth_ma20_pct}% < 58%）：Stage-2 強攻起漲 ＋ 高檔回測再突破（PF 2.18 / P/DD 5.01）"
+        flow_txt = f"10日外投 {flow_10d:+.1f} 億" if flow_avail and flow_10d is not None else "純技術模式"
+        rec_msg = f"💎 純做多四核開火（{flow_txt} · 廣度 {breadth_ma20_pct}%）：S級精銳 PF 2.60 ＋ A級擴量拚總利"
 
     return {
         "as_of_date": target_date,
+        "version": "3.0-long-only-4core-chips",
+        "chip_data_available": has_today_chips,
+        "tdcc_date": tdcc_latest.get("date"),
         "macro_bull_gate_open": macro_bull,
-        "dual_engine_gate_open": bool(macro_bull and not breadth_overheat),
+        "dual_engine_gate_open": bool(macro_bull and chip_gate_a and not breadth_overheat),
+        "s_tier_gate_open": bool(macro_bull and chip_gate_s),
+        "a_tier_gate_open": bool(macro_bull and chip_gate_a),
         "market_breadth_ma20_pct": breadth_ma20_pct,
         "breadth_overheat": breadth_overheat,
+        "market_chip_flow": market_chip_flow,
         "recommended_engine": rec_msg,
         "stage2_breakout_candidates": stage2_candidates[:25],
         "rebreakout_candidates": rebreakout_candidates[:25],
+        "squeeze_candidates": squeeze_candidates[:25],
         # 向後相容欄位別名
         "high_tight_flag_candidates": rebreakout_candidates[:25],
         "rs_breakout_candidates": stage2_candidates[:25],
