@@ -278,24 +278,27 @@ class ForwardMotherLifecycleTests(unittest.TestCase):
         self.assertAlmostEqual(res["return_pct"], 0.8)
 
     def test_regime_engine_radar_detects_stage2_120_breakout_with_atr_stop(self) -> None:
-        """Stage-2 120日大起漲掃描應能檢出強勢主流突破並計算 ATR 建議停損價。"""
+        """Stage-2 120日強攻大起漲 2.0 應能檢出強勢主流突破、計算 ATR 止損並輸出 ±1.5% 不追高開盤區間。"""
         from datetime import date, timedelta
         from run_market_backtest import prepare
 
         start = date(2026, 1, 1)
         dates = [(start + timedelta(days=i)).isoformat() for i in range(135)]
-        # Build a clean rising base with final 120-day breakout bar
+        # 建立穩步上揚底座並在最後一日首度強攻突破 120 日收盤新高（前一日不破 120 日高）
         strong_rows = []
         for i, d in enumerate(dates):
-            if i < 134:
-                c = 80.0 + i * 0.18
+            if i < 120:
+                c = 80.0 + i * 0.20
                 strong_rows.append(Row("TWSE", "2330", "台積電", d, c - 0.5, c + 1.0, c - 1.0, c, 2_000_000))
+            elif i < 134:
+                # 在 120 日高點下方狹幅整理，讓最後一日成為首度突破 120 日收盤新高
+                c = 102.5 + (i - 120) * 0.08
+                strong_rows.append(Row("TWSE", "2330", "台積電", d, c - 0.3, c + 0.6, c - 0.6, c, 1_800_000))
             else:
                 prev_c = strong_rows[-1].close
-                c = round(prev_c * 1.055, 2)
+                c = round(prev_c * 1.06, 2)
                 strong_rows.append(Row("TWSE", "2330", "台積電", d, prev_c + 0.5, c + 0.2, prev_c, c, 5_000_000))
 
-        # Add weak filler stocks so 2330 ranks >= 82% RS percentile
         series: tracking.SeriesMap = {
             ("TWSE", "2330"): (strong_rows, prepare(strong_rows), {r.date: i for i, r in enumerate(strong_rows)}),
         }
@@ -307,11 +310,61 @@ class ForwardMotherLifecycleTests(unittest.TestCase):
         regime = {"as_of_date": dates[-1], "close": 100.0, "ma20": 98.0, "ma60": 95.0, "gate_open": True}
         radar = tracking.build_regime_engine_radar(series, dates[-1], regime)
         self.assertTrue(radar["macro_bull_gate_open"])
+        self.assertTrue(radar["dual_engine_gate_open"])
+        self.assertLess(radar["market_breadth_ma20_pct"], 58.0)
         self.assertEqual(len(radar["stage2_breakout_candidates"]), 1)
         cand = radar["stage2_breakout_candidates"][0]
         self.assertEqual(cand["stock_no"], "2330")
         self.assertGreaterEqual(cand["rs_pct"], 90.0)
+        self.assertGreaterEqual(cand["clv"], 0.72)
         self.assertLess(cand["init_stop_price"], cand["close"])
+        self.assertIn(str(round(cand["close"] * 1.015, 2)), cand["entry_zone"])
+
+    def test_regime_engine_radar_detects_pullback_rebreakout_rb25(self) -> None:
+        """高檔回測守支撐→再突破續攻 RB25 應能檢出回測季線上方後帶量再破 25 日新高的領頭羊。"""
+        from datetime import date, timedelta
+        from run_market_backtest import prepare
+
+        start = date(2026, 1, 1)
+        dates = [(start + timedelta(days=i)).isoformat() for i in range(140)]
+        rb_rows = []
+        for i, d in enumerate(dates):
+            if i < 115:
+                # 先走一段主升段，且第 80 天曾留一個更高前高 135 使今日不是 120 日首破
+                c = 70.0 + i * 0.42
+                if i == 80:
+                    c = 135.0
+                rb_rows.append(Row("TWSE", "2454", "聯發科", d, c - 0.5, c + 1.0, c - 1.0, c, 2_000_000))
+            elif i < 122:
+                # 區間波段高點約 126
+                c = 120.0 + (i - 115) * 1.0
+                rb_rows.append(Row("TWSE", "2454", "聯發科", d, c - 0.5, c + 1.0, c - 0.8, c, 2_200_000))
+            elif i < 139:
+                # 高檔回測約 -9%（低點 ~115 仍守住季線 MA60）後逐步築底回升至 124
+                offset = i - 122
+                c = 115.5 + offset * 0.52
+                rb_rows.append(Row("TWSE", "2454", "聯發科", d, c - 0.4, c + 0.6, c - 0.7, c, 1_500_000))
+            else:
+                # 最後一日實體長紅帶量再破 25 日收盤新高（>126 但 <135，純 RB25 續攻）
+                prev_c = rb_rows[-1].close
+                c = round(prev_c * 1.045, 2)
+                rb_rows.append(Row("TWSE", "2454", "聯發科", d, prev_c + 0.4, c + 0.2, prev_c, c, 4_200_000))
+
+        series: tracking.SeriesMap = {
+            ("TWSE", "2454"): (rb_rows, prepare(rb_rows), {r.date: i for i, r in enumerate(rb_rows)}),
+        }
+        for k in range(1, 10):
+            code = f"120{k}"
+            flat = [Row("TWSE", code, f"平盤{k}", d, 50.0, 50.5, 49.5, 50.0, 1_000_000) for d in dates]
+            series[("TWSE", code)] = (flat, prepare(flat), {r.date: i for i, r in enumerate(flat)})
+
+        regime = {"as_of_date": dates[-1], "close": 100.0, "ma20": 98.0, "ma60": 95.0, "gate_open": True}
+        radar = tracking.build_regime_engine_radar(series, dates[-1], regime)
+        self.assertEqual(len(radar["rebreakout_candidates"]), 1)
+        cand = radar["rebreakout_candidates"][0]
+        self.assertEqual(cand["stock_no"], "2454")
+        self.assertGreaterEqual(cand["pullback_pct"], 5.0)
+        self.assertGreaterEqual(cand["clv"], 0.72)
 
 
 if __name__ == "__main__":

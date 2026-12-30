@@ -517,8 +517,12 @@
     "regime_engine_radar": {
       "as_of_date": "2026-12-29",
       "macro_bull_gate_open": false,
-      "recommended_engine": "空頭防禦中：以下僅供強勢觀察，建議保留現金並對既有持股守 MA10 保護",
+      "dual_engine_gate_open": false,
+      "market_breadth_ma20_pct": 54.9,
+      "breadth_overheat": false,
+      "recommended_engine": "空頭防禦中（廣度 b20=54.9%）：以下僅供強勢觀察，建議保留現金並對既有持股守 MA20 保護",
       "stage2_breakout_candidates": [],
+      "rebreakout_candidates": [],
       "high_tight_flag_candidates": [],
       "rs_breakout_candidates": [],
       "deep_rebound_candidates": []

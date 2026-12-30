@@ -114,15 +114,18 @@ def simulate_fixed_unit(
                 continue
             shares = (fixed_unit_twd / (1.0 + BUY_COST_RATE)) / cand.entry_price
             cost_basis = shares * cand.entry_price * (1.0 + BUY_COST_RATE)
-            open_positions.append({"trade": cand, "shares": shares, "cost_basis": cost_basis})
+            open_positions.append({"trade": cand, "shares": shares, "cost_basis": cost_basis, "last_px": cand.entry_price})
             held_keys.add(sk)
             last_buy[sk] = d_idx
 
-        # 3. Daily MTM cumulative PnL (realized + unrealized)
+        # 3. Daily MTM cumulative PnL (realized + unrealized, forward-fill last known close on missing/halted days)
         unrl_today = 0.0
         for pos in open_positions:
             t = pos["trade"]
-            px = close_lookup.get((t.market, t.stock_no), {}).get(d, t.entry_price)
+            day_px = close_lookup.get((t.market, t.stock_no), {}).get(d)
+            if day_px is not None and day_px > 0:
+                pos["last_px"] = day_px
+            px = pos["last_px"]
             unrl_today += pos["shares"] * px - pos["cost_basis"]
 
         total_pnl_today = cum_realized_pnl + unrl_today
@@ -137,7 +140,8 @@ def simulate_fixed_unit(
     end_unrl_list = []
     for pos in open_positions:
         t = pos["trade"]
-        px = close_lookup.get((t.market, t.stock_no), {}).get(end_date, t.entry_price)
+        day_px = close_lookup.get((t.market, t.stock_no), {}).get(end_date)
+        px = day_px if (day_px is not None and day_px > 0) else pos["last_px"]
         unrl = pos["shares"] * px - pos["cost_basis"]
         end_unrl_list.append({
             "year": t.entry_date[:4],

@@ -326,20 +326,20 @@
         </div>
 
         <div class="side-card">
-          <div class="panel-head"><h2>純技術雙引擎雷達（3年驗證）</h2><span class="count" id="engineRadarMode">-</span></div>
+          <div class="panel-head"><h2>純技術雙引擎 2.0 雷達（PF 2.18）</h2><span class="count" id="engineRadarMode">-</span></div>
           <div class="panel-body">
-            <div class="note" id="engineRadarNote">經 2024–2026 完整三年 2,002 檔、50 檔分散固定 10 萬大樣本驗證：Stage-2 120 日大起漲（1,067 筆三年全勝、PF 1.30、MDD -16.2%）＋高檔量縮旗型續攻（731 筆、勝率 38.7%）。大盤空頭期間以下名單僅供觀察，建議空手並對既有持股守 MA10。</div>
-            <h3 style="margin:14px 0 6px;font-size:14px;">🏆 Stage-2 120日大起漲（RS ≥ 82 · 日成交 ≥ 1億）</h3>
+            <div class="note" id="engineRadarNote">經 2024–2026 完整三年 2,002 檔、50 檔分散固定 10 萬與 1.0% 雙倍滑價壓力測試驗證：雙引擎合體 509 筆、勝率 46.8%、PF 2.18（雙倍滑價 PF 2.02）、三年淨利 +240.6 萬、MDD -12.3%、P/DD 5.01。紀律核心：突破日實體強收（CLV ≥ 0.72）、隔日不追高（開盤 ≤ +1.5%）、+10% 啟動保本與 3.8×ATR 寬吊燈讓獲利飛、大盤空頭守 MA20。</div>
+            <h3 style="margin:14px 0 6px;font-size:14px;">🏆 Stage-2 120日強攻大起漲 2.0（RS ≥ 85 · 漲幅 ≥ 4.5% · CLV ≥ 0.72）</h3>
             <div class="table-wrap radar-wrap">
               <table class="radar-table">
-                <thead><tr><th>股票</th><th>RS / 成交額</th><th>收盤 / 建議開盤</th><th>ATR 停損與出場規則</th></tr></thead>
+                <thead><tr><th>股票</th><th>RS / 成交額</th><th>收盤 / 限開盤(±1.5%)</th><th>ATR 停損與寬吊燈規則</th></tr></thead>
                 <tbody id="rsEngineRows"><tr><td colspan="4" class="empty">讀取中...</td></tr></tbody>
               </table>
             </div>
-            <h3 style="margin:14px 0 6px;font-size:14px;">⚡ 高檔量縮旗型續攻（急攻≥20%後量縮回測再點火）</h3>
+            <h3 style="margin:14px 0 6px;font-size:14px;">⚡ 高檔回測守支撐→再突破續攻 RB25（RS ≥ 84 · 回測5%~22%守季線再破25日高）</h3>
             <div class="table-wrap radar-wrap">
               <table class="radar-table">
-                <thead><tr><th>股票</th><th>RS / 成交額</th><th>收盤 / 建議開盤</th><th>ATR 停損與結構提示</th></tr></thead>
+                <thead><tr><th>股票</th><th>RS / 成交額</th><th>收盤 / 限開盤(±1.5%)</th><th>ATR 停損與結構提示</th></tr></thead>
                 <tbody id="reboundEngineRows"><tr><td colspan="4" class="empty">讀取中...</td></tr></tbody>
               </table>
             </div>
@@ -572,29 +572,30 @@
       const modeEl = document.getElementById("engineRadarMode");
       if (modeEl) {
         modeEl.textContent = er.recommended_engine || "-";
-        modeEl.className = "count " + (er.macro_bull_gate_open ? "status-good" : "status-warn");
+        const gateActive = er.dual_engine_gate_open != null ? er.dual_engine_gate_open : er.macro_bull_gate_open;
+        modeEl.className = "count " + (gateActive ? "status-good" : "status-warn");
       }
       const s2Rows = er.stage2_breakout_candidates || er.rs_breakout_candidates || [];
       const rsBody = document.getElementById("rsEngineRows");
       if (rsBody) {
         rsBody.innerHTML = s2Rows.map(row => `
           <tr>
-            <td><strong>${escapeHtml(row.label)}</strong><br><small>${escapeHtml(marketLabel(row.market))} · ${fmtNum(row.volume_ratio)}x 量</small></td>
+            <td><strong>${escapeHtml(row.label)}</strong><br><small>${escapeHtml(marketLabel(row.market))} · ${fmtNum(row.volume_ratio)}x 量${row.clv != null ? ` · CLV ${fmtNum(row.clv)}` : ""}</small></td>
             <td class="status-good">RS ${fmtNum(row.rs_pct)}<br><small>${fmtNum(row.turnover_m)} 億</small></td>
             <td>${fmtNum(row.close)}<br><small>開 ${escapeHtml(row.entry_zone || "-")}</small></td>
             <td><strong>止損 ${fmtNum(row.init_stop_price)}</strong><br><small>${escapeHtml(row.entry_hint)}</small></td>
-          </tr>`).join("") || `<tr><td colspan="4" class="empty">今日無符合 Stage-2 120日大起漲候選。</td></tr>`;
+          </tr>`).join("") || `<tr><td colspan="4" class="empty">今日無符合 Stage-2 120日強攻大起漲 2.0 候選。</td></tr>`;
       }
-      const flRows = er.high_tight_flag_candidates || er.deep_rebound_candidates || [];
+      const flRows = er.rebreakout_candidates || er.high_tight_flag_candidates || er.deep_rebound_candidates || [];
       const rebBody = document.getElementById("reboundEngineRows");
       if (rebBody) {
         rebBody.innerHTML = flRows.map(row => `
           <tr>
-            <td><strong>${escapeHtml(row.label)}</strong><br><small>${escapeHtml(marketLabel(row.market))} · ${fmtNum(row.volume_ratio)}x 量</small></td>
+            <td><strong>${escapeHtml(row.label)}</strong><br><small>${escapeHtml(marketLabel(row.market))} · ${fmtNum(row.volume_ratio)}x 量${row.clv != null ? ` · CLV ${fmtNum(row.clv)}` : ""}</small></td>
             <td class="status-good">RS ${fmtNum(row.rs_pct)}<br><small>${fmtNum(row.turnover_m)} 億</small></td>
             <td>${fmtNum(row.close)}<br><small>開 ${escapeHtml(row.entry_zone || "-")}</small></td>
             <td><strong>止損 ${fmtNum(row.init_stop_price)}</strong><br><small>${escapeHtml(row.entry_hint)}</small></td>
-          </tr>`).join("") || `<tr><td colspan="4" class="empty">今日無符合高檔量縮旗型續攻候選。</td></tr>`;
+          </tr>`).join("") || `<tr><td colspan="4" class="empty">今日無符合高檔回測守支撐→再突破續攻（RB25）候選。</td></tr>`;
       }
     }
 

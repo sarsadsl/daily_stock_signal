@@ -335,19 +335,31 @@ def build_regime_engine_radar(
     target_date: str,
     regime: dict[str, Any],
 ) -> dict[str, Any]:
-    """Scan daily 3-year verified pure-TA dual engines:
-    1) Stage-2 120-day major ignition breakout (PRO1/V1: 1,067 trades 2024-2026, PF 1.30, MDD -16.2%)
-    2) High-Tight-Flag volume-dry pullback resume (V3: 731 trades, 38.7% win rate, PF 1.14)
+    """掃描通過 2024–2026 完整三年 50 檔分散與 1.0% 雙倍滑價壓力測試的純技術雙引擎 2.0：
+    1) Stage-2 120日強攻大起漲 2.0（RS>=85、日成交>=1億、首破120日收盤新高、漲幅>=4.5%、CLV>=0.72、不追隔日跳空<=+1.5%）
+       → 單獨 409 筆、勝率 45.5%、PF 2.12、三年全勝（1.79 / 1.65 / 3.77）
+    2) 高檔回測守支撐→再突破續攻 RB25（RS>=84、高檔回測5%~22%守季線MA60、首度帶量強紅再突破25日新高、CLV>=0.72）
+       → 單獨 116 筆、勝率 51.7%、PF 2.32、三年全勝（1.18 / 3.22 / 3.38）
+    雙引擎合體（CHAMP_5，搭配全市場廣度 b20 < 58% 避開過熱高潮）：
+       → 509 筆、勝率 46.8%、PF 2.18（雙倍滑價 1.0% 仍 PF 2.02）、三年淨利 +240.6 萬、MDD -12.3%、P/DD 5.01
     """
-    # Pass 1: Cross-sectional RS percentile (50% 20d return + 50% 60d return) across all stocks on target_date
+    # 第一階段：計算全市場橫斷面 RS 百分位（20日與60日等權混合）以及全市場站上 MA20 廣度（b20）
     rs_scores: list[tuple[float, tuple[str, str]]] = []
-    for key, (rows, _ind, dates) in series.items():
+    breadth_above_ma20 = 0
+    breadth_valid = 0
+    for key, (rows, indicators, dates) in series.items():
         idx = dates.get(target_date)
         if idx is None or idx < 65:
             continue
         c0 = rows[idx].close
         c20 = rows[idx - 20].close
         c60 = rows[idx - 60].close
+        ma20_v = indicators.get("ma20", [None])[idx]
+        ma60_v = indicators.get("ma60", [None])[idx]
+        if ma20_v is not None and ma60_v is not None:
+            breadth_valid += 1
+            if c0 > float(ma20_v):
+                breadth_above_ma20 += 1
         if c20 > 0 and c60 > 0:
             rs_scores.append((0.5 * (c0 / c20 - 1.0) + 0.5 * (c0 / c60 - 1.0), key))
     rs_scores.sort(key=lambda item: item[0])
@@ -356,125 +368,115 @@ def build_regime_engine_radar(
         key: round(((rank_idx + 1) / total_ranked) * 100.0, 1)
         for rank_idx, (_, key) in enumerate(rs_scores)
     } if total_ranked else {}
+    breadth_ma20_pct = round((breadth_above_ma20 / breadth_valid) * 100.0, 1) if breadth_valid else 0.0
+    breadth_overheat = breadth_ma20_pct >= 58.0
 
     stage2_candidates: list[dict[str, Any]] = []
-    flag_candidates: list[dict[str, Any]] = []
+    rebreakout_candidates: list[dict[str, Any]] = []
 
     for key, (rows, indicators, dates) in series.items():
         market, stock_no = key
         idx = dates.get(target_date)
-        if idx is None or idx < 65:
+        if idx is None or idx < 125:
             continue
         bar = rows[idx]
         turnover_m = (bar.close * bar.volume) / 1_000_000.0
         if turnover_m < 100.0 or bar.volume < 800_000:
             continue
         rs_pct = rs_pct_map.get(key, 0.0)
-        if rs_pct < 82.0:
+        if rs_pct < 84.0:
             continue
 
-        ma5 = indicators.get("ma5", [None])[idx]
         ma10 = indicators.get("ma10", [None])[idx]
         ma20 = indicators.get("ma20", [None])[idx]
         ma60 = indicators.get("ma60", [None])[idx]
-        ma60_20 = indicators.get("ma60", [None])[idx - 20] if idx >= 20 else None
+        ma60_10 = indicators.get("ma60", [None])[idx - 10] if idx >= 10 else None
+        ma120 = _compute_ma_at(rows, 120, idx)
         avg_vol20 = sum(r.volume for r in rows[idx - 20 : idx]) / 20.0
-        if avg_vol20 <= 0 or None in (ma5, ma10, ma20, ma60):
+        if avg_vol20 <= 0 or None in (ma10, ma20, ma60, ma60_10, ma120):
             continue
+        if not (bar.close > float(ma10) > float(ma20) > float(ma60) >= float(ma120) * 0.98 and float(ma60) > float(ma60_10)):
+            continue
+
+        prev_c = rows[idx - 1].close
+        span = bar.high - bar.low
+        if prev_c <= 0 or span <= 0 or bar.close <= bar.open:
+            continue
+        day_ret = bar.close / prev_c - 1.0
+        clv = (bar.close - bar.low) / span
+        if clv < 0.72:
+            continue
+        vol_ratio = bar.volume / avg_vol20
 
         atr14 = _compute_atr14_at(rows, idx)
         init_stop_dist = min(bar.close * 0.085, max(bar.close * 0.045, atr14 * 2.4))
         init_stop_price = round(bar.close - init_stop_dist, 2)
         init_stop_pct = round((init_stop_dist / bar.close) * 100.0, 1) if bar.close > 0 else 8.5
+        entry_zone = f"{round(bar.close * 0.985, 2)}~{round(bar.close * 1.015, 2)}"
 
-        # 1. Stage-2 120-day Major Ignition Breakout (PRO1 / V1)
-        if idx >= 125 and ma60_20 is not None:
-            ma120 = _compute_ma_at(rows, 120, idx)
-            prev_120_hi = max(r.close for r in rows[idx - 120 : idx])
-            prev_c = rows[idx - 1].close
-            span = bar.high - bar.low
-            vol_ratio = bar.volume / avg_vol20
-            if (
-                ma120 is not None
-                and bar.close > float(ma10) > float(ma20) > float(ma60) >= ma120 * 0.98
-                and float(ma60) > float(ma60_20)
-                and bar.close > prev_120_hi
-                and (bar.close / float(ma60) - 1.0) <= 0.28
-                and (bar.close / float(ma20) - 1.0) <= 0.16
-                and prev_c > 0
-                and span > 0
-                and bar.close > bar.open
-                and (bar.close / prev_c - 1.0) >= 0.03
-                and (bar.close - bar.low) / span >= 0.65
-                and vol_ratio >= 1.5
-            ):
-                stage2_candidates.append({
-                    "market": market,
-                    "stock_no": stock_no,
-                    "stock_name": bar.stock_name,
-                    "label": f"{stock_no} {bar.stock_name}".strip(),
-                    "date": bar.date,
-                    "close": round(bar.close, 2),
-                    "turnover_m": round(turnover_m, 1),
-                    "rs_pct": rs_pct,
-                    "volume_ratio": round(vol_ratio, 2),
-                    "atr14": round(atr14, 2),
-                    "init_stop_price": init_stop_price,
-                    "init_stop_pct": init_stop_pct,
-                    "entry_zone": f"{round(bar.close * 0.985, 2)}~{round(bar.close * 1.04, 2)}",
-                    "entry_hint": f"初始停損 {init_stop_price} (-{init_stop_pct}%)｜+8%啟動保本與3.2×ATR吊燈｜滿12日<+2%汰弱｜空頭守MA10",
-                })
+        prev_120_hi = max(r.close for r in rows[idx - 120 : idx])
+        prev_day_120_hi = max(r.close for r in rows[idx - 121 : idx - 1])
+        is_120_first = (bar.close > prev_120_hi) and (rows[idx - 1].close <= prev_day_120_hi)
 
-        # 2. High-Tight-Flag Volume-Dry Pullback Resume (V3)
-        if rs_pct >= 88.0 and bar.close > float(ma5) and float(ma10) > float(ma20) > float(ma60):
-            win = rows[idx - 25 : idx - 2]
-            peak_idx_rel = max(range(len(win)), key=lambda k: win[k].high)
-            if peak_idx_rel >= 5:
-                trough_lo = min(r.low for r in win[:peak_idx_rel])
-                peak_hi = win[peak_idx_rel].high
-                thrust_pct = ((peak_hi / trough_lo - 1.0) * 100.0) if trough_lo > 0 else 0.0
-                peak_abs = (idx - 25) + peak_idx_rel
-                flag_bars = rows[peak_abs + 1 : idx]
-                if thrust_pct >= 20.0 and 3 <= len(flag_bars) <= 9:
-                    flag_lo = min(r.low for r in flag_bars)
-                    pullback_pct = ((peak_hi - flag_lo) / peak_hi) * 100.0 if peak_hi > 0 else 0.0
-                    thrust_bars = rows[max(0, peak_abs - 6) : peak_abs + 1]
-                    thrust_vol = sum(r.volume for r in thrust_bars) / len(thrust_bars)
-                    flag_vol = sum(r.volume for r in flag_bars) / len(flag_bars)
-                    flag_recent_close_hi = max(r.close for r in flag_bars[-3:])
-                    span = bar.high - bar.low
-                    if (
-                        4.0 <= pullback_pct <= 16.0
-                        and flag_lo >= float(ma20) * 0.96
-                        and thrust_vol > 0
-                        and flag_vol <= thrust_vol * 0.72
-                        and span > 0
-                        and bar.close > bar.open
-                        and bar.close > flag_recent_close_hi
-                        and (bar.close - bar.low) / span >= 0.60
-                        and bar.volume >= flag_vol * 1.25
-                    ):
-                        flag_candidates.append({
-                            "market": market,
-                            "stock_no": stock_no,
-                            "stock_name": bar.stock_name,
-                            "label": f"{stock_no} {bar.stock_name}".strip(),
-                            "date": bar.date,
-                            "close": round(bar.close, 2),
-                            "turnover_m": round(turnover_m, 1),
-                            "rs_pct": rs_pct,
-                            "thrust_pct": round(thrust_pct, 1),
-                            "pullback_pct": round(pullback_pct, 1),
-                            "volume_ratio": round(bar.volume / flag_vol, 2) if flag_vol > 0 else 1.0,
-                            "atr14": round(atr14, 2),
-                            "init_stop_price": init_stop_price,
-                            "init_stop_pct": init_stop_pct,
-                            "entry_zone": f"{round(max(bar.low, bar.close * 0.985), 2)}~{round(bar.close * 1.035, 2)}",
-                            "entry_hint": f"前波+{round(thrust_pct, 1)}%量縮回測-{round(pullback_pct, 1)}%點火｜停損 {init_stop_price}｜+8%保本吊燈｜12日汰弱",
-                        })
+        # 1. Stage-2 120日強攻大起漲 2.0（RS>=85、實體強攻>=+4.5%、CLV>=0.72、量>=1.5x、不追隔日跳空<=+1.5%）
+        if (
+            is_120_first
+            and rs_pct >= 85.0
+            and (bar.close / float(ma60) - 1.0) <= 0.28
+            and day_ret >= 0.045
+            and vol_ratio >= 1.5
+        ):
+            stage2_candidates.append({
+                "market": market,
+                "stock_no": stock_no,
+                "stock_name": bar.stock_name,
+                "label": f"{stock_no} {bar.stock_name}".strip(),
+                "date": bar.date,
+                "close": round(bar.close, 2),
+                "day_ret_pct": round(day_ret * 100.0, 2),
+                "clv": round(clv, 2),
+                "turnover_m": round(turnover_m, 1),
+                "rs_pct": rs_pct,
+                "volume_ratio": round(vol_ratio, 2),
+                "atr14": round(atr14, 2),
+                "init_stop_price": init_stop_price,
+                "init_stop_pct": init_stop_pct,
+                "entry_zone": entry_zone,
+                "entry_hint": f"限開盤≤+1.5%｜止損 {init_stop_price} (-{init_stop_pct}%)｜+10%保本+1.5%與3.8×ATR寬吊燈｜15日汰弱｜空頭守MA20",
+            })
+
+        # 2. 高檔回測守支撐→再突破續攻 RB25（不與 120 日首破重疊，專抓主升段高檔回測後再突破前高）
+        if not is_120_first and (bar.close / float(ma60) - 1.0) <= 0.35 and day_ret >= 0.03 and vol_ratio >= 1.4:
+            prev_25_hi = max(r.close for r in rows[idx - 25 : idx])
+            prev_day_25_hi = max(r.close for r in rows[idx - 26 : idx - 1])
+            if bar.close > prev_25_hi and rows[idx - 1].close <= prev_day_25_hi:
+                peak_idx = max(range(idx - 25, idx - 3), key=lambda k: rows[k].high)
+                peak_hi = rows[peak_idx].high
+                pb_low = min(r.low for r in rows[peak_idx + 1 : idx])
+                pullback_pct = ((peak_hi - pb_low) / peak_hi) * 100.0 if peak_hi > 0 else 0.0
+                if 5.0 <= pullback_pct <= 22.0 and pb_low >= float(ma60) * 0.97:
+                    rebreakout_candidates.append({
+                        "market": market,
+                        "stock_no": stock_no,
+                        "stock_name": bar.stock_name,
+                        "label": f"{stock_no} {bar.stock_name}".strip(),
+                        "date": bar.date,
+                        "close": round(bar.close, 2),
+                        "day_ret_pct": round(day_ret * 100.0, 2),
+                        "clv": round(clv, 2),
+                        "turnover_m": round(turnover_m, 1),
+                        "rs_pct": rs_pct,
+                        "pullback_pct": round(pullback_pct, 1),
+                        "volume_ratio": round(vol_ratio, 2),
+                        "atr14": round(atr14, 2),
+                        "init_stop_price": init_stop_price,
+                        "init_stop_pct": init_stop_pct,
+                        "entry_zone": entry_zone,
+                        "entry_hint": f"高檔回測-{round(pullback_pct, 1)}%守季線再破25日高｜限開盤≤+1.5%｜止損 {init_stop_price}｜3.8×ATR寬吊燈",
+                    })
 
     stage2_candidates.sort(key=lambda item: (item["rs_pct"], item["turnover_m"]), reverse=True)
-    flag_candidates.sort(key=lambda item: (item["rs_pct"], item["thrust_pct"]), reverse=True)
+    rebreakout_candidates.sort(key=lambda item: (item["rs_pct"], item["turnover_m"]), reverse=True)
     macro_bull = bool(
         regime.get("close") is not None
         and regime.get("ma20") is not None
@@ -482,19 +484,26 @@ def build_regime_engine_radar(
         and float(regime["close"]) > float(regime["ma60"])
         and float(regime["ma20"]) > float(regime["ma60"])
     )
+    if not macro_bull:
+        rec_msg = f"空頭防禦中（廣度 b20={breadth_ma20_pct}%）：以下僅供強勢觀察，建議保留現金並對既有持股守 MA20 保護"
+    elif breadth_overheat:
+        rec_msg = f"多頭過熱警戒（廣度 b20={breadth_ma20_pct}% ≥ 58%）：市場短期過熱，建議暫緩追高或嚴控開盤 ≤ +1.5%"
+    else:
+        rec_msg = f"多頭精準開火（廣度 b20={breadth_ma20_pct}% < 58%）：Stage-2 強攻起漲 ＋ 高檔回測再突破（PF 2.18 / P/DD 5.01）"
+
     return {
         "as_of_date": target_date,
         "macro_bull_gate_open": macro_bull,
-        "recommended_engine": (
-            "多頭開火：Stage-2 120日大起漲（3年1,067筆全勝）＋ 高檔量縮旗型續攻"
-            if macro_bull
-            else "空頭防禦中：以下僅供強勢觀察，建議保留現金並對既有持股守 MA10 保護"
-        ),
+        "dual_engine_gate_open": bool(macro_bull and not breadth_overheat),
+        "market_breadth_ma20_pct": breadth_ma20_pct,
+        "breadth_overheat": breadth_overheat,
+        "recommended_engine": rec_msg,
         "stage2_breakout_candidates": stage2_candidates[:25],
-        "high_tight_flag_candidates": flag_candidates[:25],
-        # Backward-compatible aliases
+        "rebreakout_candidates": rebreakout_candidates[:25],
+        # 向後相容欄位別名
+        "high_tight_flag_candidates": rebreakout_candidates[:25],
         "rs_breakout_candidates": stage2_candidates[:25],
-        "deep_rebound_candidates": flag_candidates[:25],
+        "deep_rebound_candidates": rebreakout_candidates[:25],
     }
 
 
