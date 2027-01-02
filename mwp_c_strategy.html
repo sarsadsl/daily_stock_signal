@@ -471,6 +471,13 @@
     }
 
     /* 互動式 K 線彈窗 */
+    body.modal-open {
+      position: fixed;
+      left: 0;
+      right: 0;
+      width: 100%;
+      overflow: hidden;
+    }
     .kline-modal-backdrop {
       position: fixed;
       inset: 0;
@@ -481,11 +488,14 @@
       padding: 12px;
       background: rgba(15, 23, 42, 0.62);
       backdrop-filter: blur(4px);
+      overscroll-behavior: contain;
+      touch-action: none;
     }
     .kline-modal-backdrop.open { display: flex; }
     .kline-modal {
       width: min(980px, 100%);
       max-height: min(92vh, 860px);
+      max-height: min(92dvh, 860px);
       display: flex;
       flex-direction: column;
       border-radius: 16px;
@@ -502,6 +512,7 @@
       padding: 12px 14px;
       border-bottom: 1px solid var(--line);
       background: var(--soft);
+      flex-shrink: 0;
     }
     .kline-modal-title { margin: 0; font-size: 16px; line-height: 1.3; }
     .kline-modal-sub { margin-top: 3px; font-size: 12px; color: var(--muted); }
@@ -518,9 +529,15 @@
       flex-shrink: 0;
     }
     .kline-modal-body {
-      padding: 10px 14px 14px;
+      flex: 1 1 auto;
+      min-height: 0;
+      padding: 10px 14px 18px;
       overflow-y: auto;
-      display: grid;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+      display: flex;
+      flex-direction: column;
       gap: 8px;
     }
     .kline-summary-pills { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -566,6 +583,7 @@
       position: relative;
       width: 100%;
       height: clamp(290px, 46vh, 430px);
+      flex-shrink: 0;
       border-radius: 10px;
       border: 1px solid var(--line);
       overflow: hidden;
@@ -575,14 +593,14 @@
       display: block;
       width: 100%;
       height: 100%;
-      touch-action: none;
+      touch-action: pan-y;
       cursor: crosshair;
     }
     .kline-trades-box {
-      display: grid;
+      display: flex;
+      flex-direction: column;
       gap: 6px;
-      max-height: 160px;
-      overflow-y: auto;
+      flex-shrink: 0;
     }
     .kline-trade-btn {
       width: 100%;
@@ -602,9 +620,9 @@
     }
     .kline-trade-btn.active { border-color: var(--blue); background: rgba(37, 99, 235, 0.1); }
     @media (max-width: 760px) {
-      .kline-modal-backdrop { padding: 6px; }
-      .kline-modal { max-height: 95vh; border-radius: 12px; }
-      .kline-canvas-wrap { height: clamp(260px, 44vh, 360px); }
+      .kline-modal-backdrop { padding: 8px 6px; }
+      .kline-modal { max-height: 92vh; max-height: 92dvh; border-radius: 12px; }
+      .kline-canvas-wrap { height: clamp(250px, 42vh, 340px); }
     }
     .empty { padding: 18px; color: var(--muted); text-align: center; }
     .site-footer { margin: 16px 20px 0; padding: 12px 14px; border: 1px solid rgba(21, 32, 51, 0.18); background: rgba(255, 255, 255, 0.48); color: var(--muted); font-size: 12px; text-align: center; }
@@ -2449,25 +2467,27 @@
         if (Number.isFinite(Number(row.entry_limit_price)) && Number(row.entry_limit_price) > 0) {
           hlines.push({ price: Number(row.entry_limit_price), label: `進場上限 ${fmtPrice(row.entry_limit_price)}`, color: "#0f8a62", dash: [5, 4] });
         }
-        // 若該股正好也有正式追蹤的已進場紀錄，一併疊加上去供參考
-        allForward.filter(r => r.entry_date && Number(r.entry_price) > 0).forEach((tr, idx) => {
-          const st = statusLabel(tr.status);
-          const latestRow = rows[rows.length - 1];
-          tradeList.push({
-            idx,
-            unitTag: tr.unit_type === "addon" ? `加碼#${tr.addon_number || 1}` : "正式母單",
-            status: st,
-            signalDate: tr.signal_date || "",
-            entryDate: tr.entry_date || "",
-            entryPrice: Number(tr.entry_price),
-            exitDate: st === "已出場" ? (tr.exit_date || "") : (latestRow?.date || ""),
-            exitPrice: st === "已出場" ? Number(tr.exit_price) : (latestRow?.close ?? null),
-            exitReason: tr.exit_reason || (st === "持有中" ? "持有中" : ""),
-            retPct: st === "已出場" ? Number(tr.return_pct) : Number(tr.unrealized_return_pct),
-            isHolding: st === "持有中",
-            isFailed: false,
+        // 若為即時雷達候選且該股正好也有正式追蹤的已進場紀錄，一併疊加供參考（OOS 未進場測項保持乾淨不混疊舊版）
+        if (payload.source !== "oosSkipped" && payload.source !== "p3bToday") {
+          allForward.filter(r => r.entry_date && Number(r.entry_price) > 0).forEach((tr, idx) => {
+            const st = statusLabel(tr.status);
+            const latestRow = rows[rows.length - 1];
+            tradeList.push({
+              idx,
+              unitTag: tr.unit_type === "addon" ? `加碼#${tr.addon_number || 1}` : "正式母單",
+              status: st,
+              signalDate: tr.signal_date || "",
+              entryDate: tr.entry_date || "",
+              entryPrice: Number(tr.entry_price),
+              exitDate: st === "已出場" ? (tr.exit_date || "") : (latestRow?.date || ""),
+              exitPrice: st === "已出場" ? Number(tr.exit_price) : (latestRow?.close ?? null),
+              exitReason: tr.exit_reason || (st === "持有中" ? "持有中" : ""),
+              retPct: st === "已出場" ? Number(tr.return_pct) : Number(tr.unrealized_return_pct),
+              isHolding: st === "持有中",
+              isFailed: false,
+            });
           });
-        });
+        }
       }
 
       // 依 tradeList 產生進出場與訊號標記
@@ -2878,12 +2898,18 @@
       klineState.hlines = [];
       klineState.tradeList = [];
       document.getElementById("klineModalTitle").textContent = `${title} · K 線圖`;
-      document.getElementById("klineModalSub").textContent = `${marketLabel(mkt)}｜來源：${srcLabel}（手指可左右滑動平移、點擊看每日價量）`;
+      document.getElementById("klineModalSub").textContent = `${marketLabel(mkt)}｜來源：${srcLabel}（左右滑平移K線、上下滑捲動彈窗）`;
       document.getElementById("klineSummaryPills").innerHTML = "";
       document.getElementById("klineTradesBox").innerHTML = "";
       document.getElementById("klineOhlcBar").textContent = "載入個股歷史 K 線中...";
       modal.classList.add("open");
-      document.body.style.overflow = "hidden";
+      if (!document.body.classList.contains("modal-open")) {
+        klineState.lockedScrollY = window.scrollY || window.pageYOffset || 0;
+        document.body.style.top = `-${klineState.lockedScrollY}px`;
+        document.body.classList.add("modal-open");
+      }
+      const modalBody = modal.querySelector(".kline-modal-body");
+      if (modalBody) modalBody.scrollTop = 0;
       requestAnimationFrame(() => drawKlineEmpty("載入 K 線資料中..."));
 
       try {
@@ -2910,7 +2936,15 @@
       const modal = document.getElementById("klineModal");
       if (modal) modal.classList.remove("open");
       klineState.open = false;
-      document.body.style.overflow = "";
+      if (document.body.classList.contains("modal-open")) {
+        const y = klineState.lockedScrollY || 0;
+        document.body.classList.remove("modal-open");
+        document.body.style.top = "";
+        const prevBehavior = document.documentElement.style.scrollBehavior;
+        document.documentElement.style.scrollBehavior = "auto";
+        window.scrollTo(0, y);
+        requestAnimationFrame(() => { document.documentElement.style.scrollBehavior = prevBehavior; });
+      }
     }
 
     function zoomKlineModal(factor) {
@@ -2930,6 +2964,12 @@
     document.getElementById("klineModal")?.addEventListener("click", event => {
       if (event.target.id === "klineModal") closeKlineModal();
     });
+    // 防止 iOS Safari 滑動遮罩背景或標題列時捲動穿透到底層原頁面
+    document.getElementById("klineModal")?.addEventListener("touchmove", event => {
+      if (!event.target.closest(".kline-modal-body")) {
+        event.preventDefault();
+      }
+    }, { passive: false });
     document.addEventListener("keydown", event => {
       if (event.key === "Escape" && klineState.open) closeKlineModal();
     });
@@ -2961,31 +3001,56 @@
       };
       canvas.addEventListener("pointerdown", e => {
         if (!klineState.rows.length) return;
-        canvas.setPointerCapture?.(e.pointerId);
-        drag = { x: e.clientX, start: klineState.viewStart, size: klineState.viewEnd - klineState.viewStart + 1, moved: false };
+        const isMouse = e.pointerType === "mouse";
+        if (isMouse) canvas.setPointerCapture?.(e.pointerId);
+        drag = {
+          x: e.clientX,
+          y: e.clientY,
+          start: klineState.viewStart,
+          size: klineState.viewEnd - klineState.viewStart + 1,
+          axis: isMouse ? "x" : null,
+          pointerId: e.pointerId,
+        };
         drawKlineModal(idxAtClientX(e.clientX));
       });
       canvas.addEventListener("pointermove", e => {
         if (!klineState.rows.length) return;
         if (drag) {
-          const delta = Math.round((drag.x - e.clientX) / Math.max(1, klineState.xStep));
-          if (Math.abs(delta) >= 1) {
-            drag.moved = true;
-            const r = clampKlineRange(drag.start + delta, drag.start + delta + drag.size - 1);
-            klineState.viewStart = r.start;
-            klineState.viewEnd = r.end;
-            drawKlineModal(idxAtClientX(e.clientX));
+          const dx = e.clientX - drag.x;
+          const dy = e.clientY - drag.y;
+          if (drag.axis === null) {
+            if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+            if (Math.abs(dy) > Math.abs(dx)) {
+              // 垂直手勢：放行給 .kline-modal-body 原生上下捲動
+              drag = null;
+              return;
+            }
+            drag.axis = "x";
+            canvas.setPointerCapture?.(drag.pointerId);
+          }
+          if (drag.axis === "x") {
+            const delta = Math.round((drag.x - e.clientX) / Math.max(1, klineState.xStep));
+            if (Math.abs(delta) >= 1) {
+              const r = clampKlineRange(drag.start + delta, drag.start + delta + drag.size - 1);
+              klineState.viewStart = r.start;
+              klineState.viewEnd = r.end;
+              drawKlineModal(idxAtClientX(e.clientX));
+            }
           }
         } else if (e.pointerType === "mouse") {
           drawKlineModal(idxAtClientX(e.clientX));
         }
       });
+      canvas.addEventListener("touchmove", e => {
+        // 僅在確定水平平移 K 線時阻斷預設捲動，垂直滑動完全交給彈窗捲動
+        if (drag && drag.axis === "x") e.preventDefault();
+      }, { passive: false });
       canvas.addEventListener("pointerup", e => {
-        canvas.releasePointerCapture?.(e.pointerId);
+        if (drag?.axis === "x") canvas.releasePointerCapture?.(e.pointerId);
         drag = null;
       });
       canvas.addEventListener("pointercancel", e => {
-        canvas.releasePointerCapture?.(e.pointerId);
+        if (drag?.axis === "x") canvas.releasePointerCapture?.(e.pointerId);
         drag = null;
       });
       canvas.addEventListener("wheel", e => {
