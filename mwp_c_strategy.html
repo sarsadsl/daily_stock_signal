@@ -411,6 +411,200 @@
     .scale-badge { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 800; margin-left: 4px; }
     .scale-badge.block { background: rgba(217, 45, 67, 0.12); color: var(--red); border: 1px solid rgba(217, 45, 67, 0.35); }
     .scale-badge.half { background: rgba(201, 130, 18, 0.14); color: var(--amber); border: 1px solid rgba(201, 130, 18, 0.35); }
+    /* 可點擊卡片 / 列提示與每頁10檔分頁列 */
+    .clickable-item { cursor: pointer; transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease; }
+    .stock-card.clickable-item:hover, .diff-item.clickable-item:hover { border-color: var(--blue); box-shadow: 0 4px 14px rgba(37, 99, 235, 0.1); }
+    tbody tr.clickable-item:hover td { background: rgba(37, 99, 235, 0.06); }
+    .kline-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(37, 99, 235, 0.3);
+      background: rgba(37, 99, 235, 0.08);
+      color: var(--blue);
+      font-size: 11px;
+      font-weight: 800;
+      margin-left: 4px;
+      white-space: nowrap;
+    }
+    .pager-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--soft);
+      font-size: 12px;
+    }
+    .pager-info { color: var(--muted); font-weight: 700; }
+    .pager-controls { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .pager-btn {
+      height: 32px;
+      min-width: 34px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .pager-btn:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); }
+    .pager-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .pager-select {
+      height: 32px;
+      padding: 0 8px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    /* 互動式 K 線彈窗 */
+    .kline-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(4px);
+    }
+    .kline-modal-backdrop.open { display: flex; }
+    .kline-modal {
+      width: min(980px, 100%);
+      max-height: min(92vh, 860px);
+      display: flex;
+      flex-direction: column;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.32);
+      overflow: hidden;
+    }
+    .kline-modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      background: var(--soft);
+    }
+    .kline-modal-title { margin: 0; font-size: 16px; line-height: 1.3; }
+    .kline-modal-sub { margin-top: 3px; font-size: 12px; color: var(--muted); }
+    .kline-close-btn {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .kline-modal-body {
+      padding: 10px 14px 14px;
+      overflow-y: auto;
+      display: grid;
+      gap: 8px;
+    }
+    .kline-summary-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .kline-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      border: 1px solid var(--line);
+      background: var(--soft);
+      color: var(--ink);
+    }
+    .kline-pill.entry { background: rgba(15, 138, 98, 0.12); color: var(--green); border-color: rgba(15, 138, 98, 0.35); }
+    .kline-pill.exit { background: rgba(217, 45, 67, 0.12); color: var(--red); border-color: rgba(217, 45, 67, 0.35); }
+    .kline-pill.sig { background: rgba(37, 99, 235, 0.12); color: var(--blue); border-color: rgba(37, 99, 235, 0.35); }
+    .kline-pill.hold { background: rgba(201, 130, 18, 0.14); color: var(--amber); border-color: rgba(201, 130, 18, 0.35); }
+    .kline-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+    }
+    .kline-legend { display: flex; flex-wrap: wrap; gap: 8px; color: var(--muted); font-weight: 700; }
+    .kline-legend span { display: inline-flex; align-items: center; gap: 4px; }
+    .kline-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .kline-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+    .kline-ohlc-bar {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--soft);
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--ink);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft JhengHei", monospace;
+    }
+    .kline-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: clamp(290px, 46vh, 430px);
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      overflow: hidden;
+      background: var(--bg);
+    }
+    .kline-canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    .kline-trades-box {
+      display: grid;
+      gap: 6px;
+      max-height: 160px;
+      overflow-y: auto;
+    }
+    .kline-trade-btn {
+      width: 100%;
+      text-align: left;
+      padding: 7px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: var(--soft);
+      color: var(--ink);
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .kline-trade-btn.active { border-color: var(--blue); background: rgba(37, 99, 235, 0.1); }
+    @media (max-width: 760px) {
+      .kline-modal-backdrop { padding: 6px; }
+      .kline-modal { max-height: 95vh; border-radius: 12px; }
+      .kline-canvas-wrap { height: clamp(260px, 44vh, 360px); }
+    }
     .empty { padding: 18px; color: var(--muted); text-align: center; }
     .site-footer { margin: 16px 20px 0; padding: 12px 14px; border: 1px solid rgba(21, 32, 51, 0.18); background: rgba(255, 255, 255, 0.48); color: var(--muted); font-size: 12px; text-align: center; }
 
@@ -548,6 +742,7 @@
               </table>
             </div>
             <div class="card-list" id="forwardCards" style="margin-top:10px"></div>
+            <div id="forwardPager"></div>
           </div>
         </div>
 
@@ -568,6 +763,7 @@
               </table>
             </div>
             <div class="card-list" id="unresolvedCards"></div>
+            <div id="unresolvedPager"></div>
           </div>
         </details>
       </section>
@@ -611,6 +807,7 @@
               </table>
             </div>
             <div class="card-list" id="rsEngineCards"></div>
+            <div id="rsEnginePager"></div>
 
             <h3 style="margin:14px 0 6px;font-size:14px;">⚡ RB25 高檔回測守季線再突破（回測5%~22%守季線再破25日高）</h3>
             <div class="table-wrap">
@@ -620,6 +817,7 @@
               </table>
             </div>
             <div class="card-list" id="reboundEngineCards"></div>
+            <div id="reboundEnginePager"></div>
 
             <h3 style="margin:14px 0 6px;font-size:14px;">🔥 融券軋空點火（Q7）＋ 資減券增法人買（Q3）</h3>
             <div class="table-wrap">
@@ -629,6 +827,7 @@
               </table>
             </div>
             <div class="card-list" id="squeezeEngineCards"></div>
+            <div id="squeezeEnginePager"></div>
           </div>
         </div>
 
@@ -641,7 +840,7 @@
             </div>
           </div>
           <div class="panel-body">
-            <div class="note">這裡顯示 MWP-C 每日精準掃描結果（含被過熱/空頭總開關轉入觀察名單之標的），不直接當成正式績效。</div>
+            <div class="note">這裡顯示 MWP-C 每日精準掃描結果（含被過熱/空頭總開關轉入觀察名單之標的），不直接當成正式績效。點擊任一卡片即可查看 K 線。</div>
             <div class="table-wrap" style="margin-top:10px">
               <table class="radar-table">
                 <thead><tr><th>股票</th><th>狀態 / 原因</th><th>收盤 / 上限</th><th>斜率 / 說明</th></tr></thead>
@@ -649,6 +848,7 @@
               </table>
             </div>
             <div class="card-list" id="radarCards" style="margin-top:10px"></div>
+            <div id="mwpRadarPager"></div>
           </div>
         </div>
       </aside>
@@ -700,11 +900,129 @@
     <footer class="site-footer"><strong>Daily Stock Signal</strong> · Only for educational use. This dashboard is not financial advice.</footer>
   </div>
 
+  <!-- 互動式個股 K 線彈窗（含進出場與價位標記） -->
+  <div class="kline-modal-backdrop" id="klineModal" role="dialog" aria-modal="true" aria-labelledby="klineModalTitle">
+    <div class="kline-modal">
+      <div class="kline-modal-head">
+        <div>
+          <h3 class="kline-modal-title" id="klineModalTitle">個股 K 線圖</h3>
+          <div class="kline-modal-sub" id="klineModalSub">-</div>
+        </div>
+        <button class="kline-close-btn" id="klineCloseBtn" type="button" aria-label="關閉 K 線圖">✕ 關閉</button>
+      </div>
+      <div class="kline-modal-body">
+        <div class="kline-summary-pills" id="klineSummaryPills"></div>
+        <div class="kline-toolbar">
+          <div class="kline-legend">
+            <span><i class="kline-dot" style="background:#2563eb"></i>MA5</span>
+            <span><i class="kline-dot" style="background:#f59e0b"></i>MA10</span>
+            <span><i class="kline-dot" style="background:#0f766e"></i>MA20</span>
+            <span><i class="kline-dot" style="background:#7c3aed"></i>MA60</span>
+            <span style="color:var(--green)">▲ 進場</span>
+            <span style="color:var(--red)">▼ 出場</span>
+            <span style="color:var(--blue)">◆ 訊號</span>
+          </div>
+          <div class="kline-tools">
+            <button class="pager-btn" id="klineZoomOut" type="button">－ 縮小</button>
+            <button class="pager-btn" id="klineZoomIn" type="button">＋ 放大</button>
+            <button class="pager-btn" id="klineResetView" type="button">↺ 對焦</button>
+            <button class="pager-btn" id="klineRecent60" type="button">近60日</button>
+          </div>
+        </div>
+        <div class="kline-ohlc-bar" id="klineOhlcBar">點選或滑動 K 線即可檢視當日開高低收與均線數值</div>
+        <div class="kline-canvas-wrap">
+          <canvas id="klineModalCanvas"></canvas>
+        </div>
+        <div class="kline-trades-box" id="klineTradesBox"></div>
+      </div>
+    </div>
+  </div>
+
   <script src="mwp_c_strategy_helpers.js"></script>
   <script>
     const DATA_URL = "reports/mwp_a_strategy_tracking.json";
+    const MANIFEST_URL = "reports/stock_data_manifest.json";
+    const PAGE_SIZE = 10;
+    const pagerState = {
+      forward: 1,
+      unresolved: 1,
+      mwpRadar: 1,
+      s2: 1,
+      rb25: 1,
+      squeeze: 1,
+      diffDrop: 1,
+      diffAdd: 1,
+      diffTier: 1,
+    };
+    const klineRegistry = new Map();
+    let klineRegistrySeq = 0;
+    const klineState = {
+      open: false,
+      manifest: new Map(),
+      manifestLoaded: false,
+      manifestPromise: null,
+      csvCache: new Map(),
+      context: null,
+      rows: [],
+      markers: [],
+      hlines: [],
+      tradeList: [],
+      activeTradeIdx: 0,
+      viewStart: 0,
+      viewEnd: 0,
+      pad: { top: 18, right: 54, bottom: 26, left: 10 },
+      xStep: 8,
+      candleRows: [],
+      hoverIndex: null,
+    };
+
+    function registerKlinePayload(payload) {
+      klineRegistrySeq += 1;
+      const id = `k${klineRegistrySeq}`;
+      klineRegistry.set(id, payload);
+      return id;
+    }
+
+    function paginateRows(rows, pagerKey, pageSize = PAGE_SIZE) {
+      const list = Array.isArray(rows) ? rows : [];
+      const total = list.length;
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      const cur = clamp(Number(pagerState[pagerKey] || 1), 1, totalPages);
+      pagerState[pagerKey] = cur;
+      const start = (cur - 1) * pageSize;
+      const end = Math.min(total, start + pageSize);
+      return {
+        slice: list.slice(start, end),
+        page: cur,
+        totalPages,
+        total,
+        start: total ? start + 1 : 0,
+        end,
+      };
+    }
+
+    function renderPagerHtml(pagerKey, info, scrollTargetId = "") {
+      if (!info || info.total <= PAGE_SIZE) return "";
+      const options = [];
+      for (let p = 1; p <= info.totalPages; p += 1) {
+        options.push(`<option value="${p}" ${p === info.page ? "selected" : ""}>第 ${p} / ${info.totalPages} 頁</option>`);
+      }
+      return `
+        <div class="pager-bar" data-pager-key="${escapeHtml(pagerKey)}" data-scroll-target="${escapeHtml(scrollTargetId)}">
+          <span class="pager-info">顯示第 ${fmtNum(info.start)}–${fmtNum(info.end)} 檔（共 ${fmtNum(info.total)} 檔 · 每頁 ${PAGE_SIZE} 檔）</span>
+          <div class="pager-controls">
+            <button class="pager-btn" type="button" data-pager-go="${escapeHtml(pagerKey)}" data-page="${info.page - 1}" ${info.page <= 1 ? "disabled" : ""}>‹ 上頁</button>
+            <select class="pager-select" data-pager-select="${escapeHtml(pagerKey)}" aria-label="選擇頁碼">${options.join("")}</select>
+            <button class="pager-btn" type="button" data-pager-go="${escapeHtml(pagerKey)}" data-page="${info.page + 1}" ${info.page >= info.totalPages ? "disabled" : ""}>下頁 ›</button>
+          </div>
+        </div>`;
+    }
     const fmtPct = value => Number.isFinite(Number(value)) ? `${Number(value).toFixed(2)}%` : "-";
     const fmtNum = value => Number.isFinite(Number(value)) ? Number(value).toLocaleString("zh-TW") : "-";
+    const fmtPrice = value => {
+      const n = Number(value);
+      return Number.isFinite(n) ? n.toLocaleString("zh-TW", { minimumFractionDigits: n >= 100 ? 1 : 2, maximumFractionDigits: 2 }) : "-";
+    };
     const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
     const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
     const marketLabel = value => ({ TWSE: "上市", TPEX: "上櫃" })[String(value || "").toUpperCase()] || String(value || "-");
@@ -728,6 +1046,7 @@
       localStorage.setItem("dailySignalTheme", theme);
       const btn = document.getElementById("themeToggle");
       if (btn) btn.textContent = theme === "dark" ? "日間" : "夜間";
+      if (klineState?.open && klineState.rows.length) drawKlineModal();
     }
     applyTheme(localStorage.getItem("dailySignalTheme") || "light");
 
@@ -751,22 +1070,38 @@
     }
 
     document.addEventListener("click", event => {
+      // 1. 分頁按鈕
+      const pagerBtn = event.target.closest("[data-pager-go]");
+      if (pagerBtn && !pagerBtn.disabled) {
+        const key = pagerBtn.dataset.pagerGo;
+        const nextPage = Number(pagerBtn.dataset.page);
+        if (key && Number.isFinite(nextPage) && nextPage >= 1) {
+          handlePagerChange(key, nextPage, pagerBtn.closest(".pager-bar")?.dataset.scrollTarget || "");
+        }
+        return;
+      }
+      // 2. 四核版本切換
       const variantBtn = event.target.closest("[data-radar-variant]");
       if (variantBtn) {
         const nextId = variantBtn.dataset.radarVariant;
         if (nextId && cachedTracking) {
           selectedRadarVariant = nextId;
           localStorage.setItem("radar4CoreVariant", nextId);
+          pagerState.s2 = 1;
+          pagerState.rb25 = 1;
+          pagerState.squeeze = 1;
           renderRegimeAndEngines(cachedTracking.market_regime || null, cachedTracking.regime_engine_radar || null);
           renderHeroSummary(cachedTracking);
         }
         return;
       }
+      // 3. 頂部導覽按鈕
       const navButton = event.target.closest("[data-nav-url]");
       if (navButton) {
         navigateToUrl(navButton.dataset.navUrl, navButton.dataset.navExternal === "true");
         return;
       }
+      // 4. 卡片/表格切換鈕
       const toggleBtn = event.target.closest("[data-toggle-view]");
       if (toggleBtn) {
         const targetId = toggleBtn.dataset.toggleView;
@@ -782,8 +1117,53 @@
           container.classList.add("force-table");
           toggleBtn.textContent = "切換卡片";
         }
+        return;
+      }
+      // 5. K 線 Modal 內點擊同股交易紀錄切換對焦
+      const tradeBtn = event.target.closest("[data-kline-trade-idx]");
+      if (tradeBtn) {
+        const idx = Number(tradeBtn.dataset.klineTradeIdx);
+        if (Number.isFinite(idx)) focusKlineTrade(idx);
+        return;
+      }
+      // 6. 點擊股票卡片 / 表格列 / 差異稽核卡 → 顯示個股 K 線（避開內部連結、details summary 與按鈕）
+      if (!event.target.closest("a, button, summary, input, select")) {
+        const klineTarget = event.target.closest("[data-kline-id]");
+        if (klineTarget) {
+          const payload = klineRegistry.get(klineTarget.dataset.klineId);
+          if (payload) openKlineModal(payload);
+        }
       }
     });
+
+    document.addEventListener("change", event => {
+      const sel = event.target.closest("[data-pager-select]");
+      if (sel) {
+        const key = sel.dataset.pagerSelect;
+        const nextPage = Number(sel.value);
+        if (key && Number.isFinite(nextPage) && nextPage >= 1) {
+          handlePagerChange(key, nextPage, sel.closest(".pager-bar")?.dataset.scrollTarget || "");
+        }
+      }
+    });
+
+    function handlePagerChange(key, nextPage, scrollTargetId) {
+      pagerState[key] = nextPage;
+      if (!cachedTracking) return;
+      if (key === "forward") {
+        renderForwardFiltered();
+      } else if (key === "unresolved") {
+        renderUnresolved(cachedTracking.historical_unresolved_units || []);
+      } else if (key === "mwpRadar") {
+        renderRadar(cachedTracking.daily_pullback_radar_candidates || [], cachedTracking.as_of_daily_signal_date, cachedTracking.daily_mwp_c_radar || null);
+      } else {
+        renderRegimeAndEngines(cachedTracking.market_regime || null, cachedTracking.regime_engine_radar || null);
+      }
+      if (scrollTargetId) {
+        const target = document.getElementById(scrollTargetId);
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
 
     document.getElementById("themeToggle").addEventListener("click", () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
     document.getElementById("reloadButton").addEventListener("click", () => loadData());
@@ -904,16 +1284,18 @@
       const metaEl = document.getElementById("unresolvedMetaNote");
       if (metaEl) {
         metaEl.textContent = staleCount > 0
-          ? `口徑提示：${latestCount} 份已隨最新收盤價續算；另有 ${staleCount} 份因歷史檔案無後續完整序列，估值凍結於 ${staleDates.join("、") || "歷史截止日"}。`
-          : `全部 ${latestCount} 份皆已隨最新收盤價續算。`;
+          ? `口徑提示：${latestCount} 份已隨最新收盤價續算；另有 ${staleCount} 份因歷史檔案無後續完整序列，估值凍結於 ${staleDates.join("、") || "歷史截止日"}。點擊任一檔可看 K 線與進場點。`
+          : `全部 ${latestCount} 份皆已隨最新收盤價續算。點擊任一檔可看 K 線與進場點。`;
       }
-      const slice = rows.slice(0, 80);
+      const pageInfo = paginateRows(rows, "unresolved");
+      const slice = pageInfo.slice;
       document.getElementById("unresolvedRows").innerHTML = slice.map(row => {
         const valDate = row.valuation_date || row.exit_date || "-";
         const valTag = row.valuation_date ? "最新續算" : "歷史凍結估值";
+        const kid = registerKlinePayload({ source: "unresolved", row });
         return `
-        <tr>
-          <td><strong>${escapeHtml(row.label)}</strong><small>${escapeHtml(marketLabel(row.market))}</small></td>
+        <tr class="clickable-item" data-kline-id="${kid}">
+          <td><strong>${escapeHtml(row.label)} <span class="kline-chip">📈 K線</span></strong><small>${escapeHtml(marketLabel(row.market))}</small></td>
           <td>${escapeHtml(unitTypeLabel(row.unit_type, row.addon_number))}<small>${escapeHtml(row.unresolved ? "未出場" : "已結束")}</small></td>
           <td>${escapeHtml(row.signal_date)}<small>進 ${escapeHtml(row.entry_date || "-")} @ ${fmtNum(row.entry_price)}</small></td>
           <td><strong>${escapeHtml(valDate)}</strong><small>${escapeHtml(valTag)}</small></td>
@@ -925,10 +1307,11 @@
       document.getElementById("unresolvedCards").innerHTML = slice.map(row => {
         const valDate = row.valuation_date || row.exit_date || "-";
         const valTag = row.valuation_date ? "最新續算" : "歷史凍結";
+        const kid = registerKlinePayload({ source: "unresolved", row });
         return `
-        <div class="stock-card">
+        <div class="stock-card clickable-item" data-kline-id="${kid}">
           <div class="stock-card-head">
-            <div><div class="stock-card-title">${escapeHtml(row.label)}</div><small>${escapeHtml(marketLabel(row.market))} · ${escapeHtml(unitTypeLabel(row.unit_type, row.addon_number))}</small></div>
+            <div><div class="stock-card-title">${escapeHtml(row.label)} <span class="kline-chip">📈 K線</span></div><small>${escapeHtml(marketLabel(row.market))} · ${escapeHtml(unitTypeLabel(row.unit_type, row.addon_number))}</small></div>
             <div class="${Number(row.return_pct) >= 0 ? "status-good" : "status-bad"}" style="text-align:right"><strong>${fmtPct(row.return_pct)}</strong><small>${fmtNum(row.pnl)}</small></div>
           </div>
           <div class="stock-card-grid">
@@ -938,6 +1321,8 @@
           <details><summary>展開明細</summary><p style="margin:6px 0 0">訊號日 ${escapeHtml(row.signal_date)}｜原因：${escapeHtml(row.exit_reason)}｜持有 ${escapeHtml(row.holding_days || "-")} 天</p></details>
         </div>`;
       }).join("") || `<div class="empty">目前沒有歷史未實現單位。</div>`;
+      const pagerEl = document.getElementById("unresolvedPager");
+      if (pagerEl) pagerEl.innerHTML = renderPagerHtml("unresolved", pageInfo, "unresolvedSection");
     }
 
     function renderRadar(rows, date, grouped = null) {
@@ -951,18 +1336,25 @@
       ].filter(item => Number.isFinite(Number(item[1]))).map(item => `${item[0]} ${item[1]}`).join(" / ");
       if (counts) document.getElementById("radarDate").textContent = `${date || "-"} · ${counts}`;
 
-      document.getElementById("radarRows").innerHTML = rows.map(row => `
-        <tr>
-          <td><strong>${escapeHtml(row.label)}</strong><small>${escapeHtml(radarKindLabel(row.radar_kind))} · ${escapeHtml(marketLabel(row.market))}</small></td>
+      const pageInfo = paginateRows(rows, "mwpRadar");
+      const slice = pageInfo.slice;
+      document.getElementById("radarRows").innerHTML = slice.map(row => {
+        const kid = registerKlinePayload({ source: "mwpRadar", row });
+        return `
+        <tr class="clickable-item" data-kline-id="${kid}">
+          <td><strong>${escapeHtml(row.label)} <span class="kline-chip">📈 K線</span></strong><small>${escapeHtml(radarKindLabel(row.radar_kind))} · ${escapeHtml(marketLabel(row.market))}</small></td>
           <td>${escapeHtml(row.entry_status || row.exit_signal || row.block_reason || row.score_label || row.score || "-")}<small>${escapeHtml(row.reason || "")}</small></td>
           <td>${fmtNum(row.close)}<small>進場上限 ${fmtNum(row.entry_limit_price)}</small></td>
           <td>${fmtNum(row.ma20_slope5_pct ?? row.volume_ratio)}<small>${escapeHtml(row.tracking_note || "")}</small></td>
-        </tr>`).join("") || `<tr><td colspan="4" class="empty">今日沒有 MWP-C Pullback 雷達候選。</td></tr>`;
+        </tr>`;
+      }).join("") || `<tr><td colspan="4" class="empty">今日沒有 MWP-C Pullback 雷達候選。</td></tr>`;
 
-      document.getElementById("radarCards").innerHTML = rows.map(row => `
-        <div class="stock-card">
+      document.getElementById("radarCards").innerHTML = slice.map(row => {
+        const kid = registerKlinePayload({ source: "mwpRadar", row });
+        return `
+        <div class="stock-card clickable-item" data-kline-id="${kid}">
           <div class="stock-card-head">
-            <div><div class="stock-card-title">${escapeHtml(row.label)}</div><small>${escapeHtml(radarKindLabel(row.radar_kind))} · ${escapeHtml(marketLabel(row.market))}</small></div>
+            <div><div class="stock-card-title">${escapeHtml(row.label)} <span class="kline-chip">📈 K線</span></div><small>${escapeHtml(radarKindLabel(row.radar_kind))} · ${escapeHtml(marketLabel(row.market))}</small></div>
             <div style="text-align:right"><strong>${fmtNum(row.close)}</strong><small>上限 ${fmtNum(row.entry_limit_price)}</small></div>
           </div>
           <div class="stock-card-grid">
@@ -970,7 +1362,10 @@
             <div class="stock-card-kv"><span>MA20斜率 / 量比</span><strong>${fmtNum(row.ma20_slope5_pct ?? row.volume_ratio)}</strong></div>
           </div>
           <details><summary>展開訊號說明</summary><p style="margin:6px 0 0">${escapeHtml(row.reason || "")}<br>${escapeHtml(row.tracking_note || "")}</p></details>
-        </div>`).join("") || `<div class="empty">今日沒有 MWP-C Pullback 雷達候選。</div>`;
+        </div>`;
+      }).join("") || `<div class="empty">今日沒有 MWP-C Pullback 雷達候選。</div>`;
+      const pagerEl = document.getElementById("mwpRadarPager");
+      if (pagerEl) pagerEl.innerHTML = renderPagerHtml("mwpRadar", pageInfo, "mwpRadarSection");
     }
 
     function resolveForwardOutcome(row) {
@@ -1027,19 +1422,22 @@
         return String(b.signal_date || "").localeCompare(String(a.signal_date || ""));
       });
 
+      const pageInfo = paginateRows(filtered, "forward");
+      const slice = pageInfo.slice;
       const holdingTotal = records.filter(r => statusLabel(r.status) === "持有中").length;
       const exitedTotal = records.filter(r => statusLabel(r.status) === "已出場").length;
-      document.getElementById("forwardCount").textContent = `顯示 ${filtered.length} / 持有 ${holdingTotal} · 已出場 ${exitedTotal}`;
-      document.getElementById("forwardNote").textContent = note || "尚未有正式 forward record。";
-      document.getElementById("forwardFilterMeta").textContent = `目前篩選顯示 ${filtered.length} 筆（總正式紀錄 ${records.length} 筆）`;
+      document.getElementById("forwardCount").textContent = `篩選 ${filtered.length}（第 ${pageInfo.page}/${pageInfo.totalPages} 頁）· 持有 ${holdingTotal} · 已出場 ${exitedTotal}`;
+      document.getElementById("forwardNote").textContent = (note || "尚未有正式 forward record。") + " 點擊任一卡片或列即可看 K 線與進出場點。";
+      document.getElementById("forwardFilterMeta").textContent = `第 ${pageInfo.start}–${pageInfo.end} 筆 / 共 ${filtered.length} 筆（每頁上限 ${PAGE_SIZE} 檔）`;
 
-      document.getElementById("forwardRows").innerHTML = filtered.map(row => {
+      document.getElementById("forwardRows").innerHTML = slice.map(row => {
         const out = resolveForwardOutcome(row);
         const cls = out.pct == null ? "" : (out.pct >= 0 ? "status-good" : "status-bad");
         const pillHtml = out.kind !== "none" ? `<span class="pnl-pill ${out.kind}">${out.pill}</span>` : "";
+        const kid = registerKlinePayload({ source: "forward", row });
         return `
-          <tr>
-            <td><strong>${escapeHtml(row.label)}</strong><small>${escapeHtml(marketLabel(row.market))}</small></td>
+          <tr class="clickable-item" data-kline-id="${kid}">
+            <td><strong>${escapeHtml(row.label)} <span class="kline-chip">📈 K線</span></strong><small>${escapeHtml(marketLabel(row.market))}</small></td>
             <td>${escapeHtml(row.signal_date)}<small>${escapeHtml(row.entry_date ? `進 ${row.entry_date}` : "待次日開盤")}</small></td>
             <td>${escapeHtml(statusLabel(row.status))}<small>${escapeHtml(row.exit_reason || "")}</small></td>
             <td>${escapeHtml(row.unit_type === "addon" ? `加碼 #${row.addon_number || 1}` : "母單")}<small>進價 ${fmtNum(row.entry_price)}</small></td>
@@ -1047,15 +1445,16 @@
           </tr>`;
       }).join("") || `<tr><td colspan="5" class="empty">目前篩選條件下沒有符合的追蹤紀錄。</td></tr>`;
 
-      document.getElementById("forwardCards").innerHTML = filtered.map(row => {
+      document.getElementById("forwardCards").innerHTML = slice.map(row => {
         const out = resolveForwardOutcome(row);
         const cls = out.pct == null ? "" : (out.pct >= 0 ? "status-good" : "status-bad");
         const pillHtml = out.kind !== "none" ? `<span class="pnl-pill ${out.kind}">${out.pill}</span> ` : "";
+        const kid = registerKlinePayload({ source: "forward", row });
         return `
-          <div class="stock-card">
+          <div class="stock-card clickable-item" data-kline-id="${kid}">
             <div class="stock-card-head">
               <div>
-                <div class="stock-card-title">${escapeHtml(row.label)}</div>
+                <div class="stock-card-title">${escapeHtml(row.label)} <span class="kline-chip">📈 K線</span></div>
                 <small>${escapeHtml(marketLabel(row.market))} · ${escapeHtml(row.unit_type === "addon" ? `加碼 #${row.addon_number || 1}` : "母單")} · ${escapeHtml(statusLabel(row.status))}</small>
               </div>
               <div class="${cls}" style="text-align:right">
@@ -1070,6 +1469,9 @@
             <details><summary>展開出場 / 狀態明細</summary><p style="margin:6px 0 0">母單狀態：${escapeHtml(statusLabel(row.base_status))}｜加碼狀態：${escapeHtml(statusLabel(row.addon_status))}<br>出場日：${escapeHtml(row.exit_date || "-")}｜出場價：${fmtNum(row.exit_price)}｜原因：${escapeHtml(row.exit_reason || "-")}</p></details>
           </div>`;
       }).join("") || `<div class="empty">目前篩選條件下沒有符合的追蹤紀錄。</div>`;
+
+      const pagerEl = document.getElementById("forwardPager");
+      if (pagerEl) pagerEl.innerHTML = renderPagerHtml("forward", pageInfo, "forwardSection");
     }
 
     function scaleBadgeHtml(row) {
@@ -1098,10 +1500,11 @@
       const midSub = [instTxt, dtTxt, vmaTxt, whaleTxt].filter(Boolean).join("｜");
       const pyTxt = row.pyramid_trigger_price != null ? ` · +12%加碼 ${fmtNum(row.pyramid_trigger_price)}` : "";
       const subTag = isSqueeze && row.squeeze_type ? `${row.squeeze_type} · ` : "";
+      const kid = registerKlinePayload({ source: "engine", row });
       return `
-        <tr>
+        <tr class="clickable-item" data-kline-id="${kid}">
           <td>
-            <strong>${escapeHtml(row.label)}<span class="tier-badge ${tierCls}">${escapeHtml(tierText)}</span>${scaleBadgeHtml(row)}</strong>
+            <strong>${escapeHtml(row.label)}<span class="tier-badge ${tierCls}">${escapeHtml(tierText)}</span>${scaleBadgeHtml(row)}<span class="kline-chip">📈 K線</span></strong>
             <small>${escapeHtml(subTag)}${escapeHtml(marketLabel(row.market))} · ${fmtNum(row.volume_ratio)}x 量${row.clv != null ? ` · CLV ${fmtNum(row.clv)}` : ""}${row.ext60_pct != null ? ` · 季乖離 ${fmtSigned(row.ext60_pct, "%")}` : ""}</small>
             <a class="broker-link" href="${escapeHtml(brokerHref)}" target="_blank" rel="noopener">🔍 查券商分點</a>
           </td>
@@ -1118,8 +1521,9 @@
       const instTxt = row.inst_net_lots != null ? fmtSigned(row.inst_net_lots, "張") : "-";
       const dtTxt = row.daytrade_pct != null ? `${fmtNum(row.daytrade_pct)}%` : "-";
       const whaleTxt = row.tdcc_400_pct != null ? `${fmtNum(row.tdcc_400_pct)}%` : "-";
+      const kid = registerKlinePayload({ source: "engine", row });
       return `
-        <div class="stock-card">
+        <div class="stock-card clickable-item" data-kline-id="${kid}">
           <div class="stock-card-head">
             <div>
               <div class="stock-card-title">${escapeHtml(row.label)} <span class="tier-badge ${tierCls}">${escapeHtml(tierText)}</span>${scaleBadgeHtml(row)}</div>
@@ -1138,6 +1542,7 @@
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
             <a class="broker-link" href="${escapeHtml(brokerHref)}" target="_blank" rel="noopener">🔍 查券商分點</a>
+            <span class="kline-chip">📈 點擊看K線</span>
           </div>
           <details><summary>展開進出場紀律</summary><p style="margin:6px 0 0">${escapeHtml(row.entry_hint)}</p></details>
         </div>`;
@@ -1163,11 +1568,15 @@
         item.daytrade_pct != null ? `當沖 ${fmtNum(item.daytrade_pct)}%` : "",
       ].filter(Boolean).join(" · ");
       const reasonsHtml = (item.reasons || []).map(r => `<li>${escapeHtml(r)}</li>`).join("");
+      const kid = registerKlinePayload({ source: "diff", row: item, diffKind: kind });
       return `
-        <div class="diff-item ${kind}">
+        <div class="diff-item clickable-item ${kind}" data-kline-id="${kid}">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
             <strong>${escapeHtml(item.label)} <span class="tier-badge ${tierCls}">${escapeHtml(tierTag)}</span> <small style="display:inline;margin-left:4px;font-weight:700">${escapeHtml(engLabel)}</small></strong>
-            <a class="broker-link" style="margin-top:0" href="${escapeHtml(brokerHref)}" target="_blank" rel="noopener">🔍 分點</a>
+            <div style="display:inline-flex;align-items:center;gap:6px;">
+              <span class="kline-chip">📈 K線</span>
+              <a class="broker-link" style="margin-top:0" href="${escapeHtml(brokerHref)}" target="_blank" rel="noopener">🔍 分點</a>
+            </div>
           </div>
           <div style="color:var(--muted);font-size:11px;">${escapeHtml(meta)}</div>
           <ul class="diff-reason-list">${reasonsHtml}</ul>
@@ -1202,15 +1611,18 @@
 
       const dropped = comparison.dropped_in_clean || [];
       if (dropped.length) {
-        sections.push(`<div><div class="diff-group-title status-bad">❌ 3.1 乾淨版略掉的標的（3.0 有出現，3.1 篩掉共 ${dropped.length} 筆）</div><div style="display:grid;gap:6px;">${dropped.map(it => renderDiffItemHtml(it, "drop")).join("")}</div></div>`);
+        const dp = paginateRows(dropped, "diffDrop");
+        sections.push(`<div><div class="diff-group-title status-bad">❌ 3.1 乾淨版略掉的標的（3.0 有出現，3.1 篩掉共 ${dropped.length} 筆）</div><div style="display:grid;gap:6px;">${dp.slice.map(it => renderDiffItemHtml(it, "drop")).join("")}</div>${renderPagerHtml("diffDrop", dp, "radarDiffAudit")}</div>`);
       }
       const added = comparison.added_in_clean || [];
       if (added.length) {
-        sections.push(`<div><div class="diff-group-title status-good">✨ 3.1 乾淨版新增的標的（3.0 未入選，3.1 新增共 ${added.length} 筆）</div><div style="display:grid;gap:6px;">${added.map(it => renderDiffItemHtml(it, "add")).join("")}</div></div>`);
+        const ap = paginateRows(added, "diffAdd");
+        sections.push(`<div><div class="diff-group-title status-good">✨ 3.1 乾淨版新增的標的（3.0 未入選，3.1 新增共 ${added.length} 筆）</div><div style="display:grid;gap:6px;">${ap.slice.map(it => renderDiffItemHtml(it, "add")).join("")}</div>${renderPagerHtml("diffAdd", ap, "radarDiffAudit")}</div>`);
       }
       const changed = comparison.tier_changed || [];
       if (changed.length) {
-        sections.push(`<div><div class="diff-group-title" style="color:var(--blue)">🔀 兩版皆入選但分級調整（共 ${changed.length} 筆）</div><div style="display:grid;gap:6px;">${changed.map(it => renderDiffItemHtml(it, "tier")).join("")}</div></div>`);
+        const cp = paginateRows(changed, "diffTier");
+        sections.push(`<div><div class="diff-group-title" style="color:var(--blue)">🔀 兩版皆入選但分級調整（共 ${changed.length} 筆）</div><div style="display:grid;gap:6px;">${cp.slice.map(it => renderDiffItemHtml(it, "tier")).join("")}</div>${renderPagerHtml("diffTier", cp, "radarDiffAudit")}</div>`);
       }
       if (!hasStockDiff) {
         sections.push(`<div style="color:var(--muted);">今日 3.0 現行原版與 3.1 乾淨版在個股選單上完全一致（3.0 共 ${fmtNum(s.v30_total)} 筆、3.1 共 ${fmtNum(s.v31_total)} 筆），無個股被略掉或新增；差異僅在於上方的廣度開關控制。</div>`);
@@ -1293,22 +1705,31 @@
       renderRadarComparison(er.comparison || null);
 
       const s2Rows = activeVar.stage2_breakout_candidates || er.rs_breakout_candidates || [];
-      document.getElementById("rsEngineRows").innerHTML = s2Rows.map(row => renderEngineRow(row, false)).join("")
+      const s2Page = paginateRows(s2Rows, "s2");
+      document.getElementById("rsEngineRows").innerHTML = s2Page.slice.map(row => renderEngineRow(row, false)).join("")
         || `<tr><td colspan="4" class="empty">今日無符合 Stage-2 120日大起漲（S級／A級）候選。</td></tr>`;
-      document.getElementById("rsEngineCards").innerHTML = s2Rows.map(row => renderEngineCard(row, false)).join("")
+      document.getElementById("rsEngineCards").innerHTML = s2Page.slice.map(row => renderEngineCard(row, false)).join("")
         || `<div class="empty">今日無符合 Stage-2 120日大起漲候選。</div>`;
+      const s2Pager = document.getElementById("rsEnginePager");
+      if (s2Pager) s2Pager.innerHTML = renderPagerHtml("s2", s2Page, "radar4CoreSection");
 
       const flRows = activeVar.rebreakout_candidates || er.high_tight_flag_candidates || er.deep_rebound_candidates || [];
-      document.getElementById("reboundEngineRows").innerHTML = flRows.map(row => renderEngineRow(row, false)).join("")
+      const flPage = paginateRows(flRows, "rb25");
+      document.getElementById("reboundEngineRows").innerHTML = flPage.slice.map(row => renderEngineRow(row, false)).join("")
         || `<tr><td colspan="4" class="empty">今日無符合 RB25 高檔回測守季線再突破候選。</td></tr>`;
-      document.getElementById("reboundEngineCards").innerHTML = flRows.map(row => renderEngineCard(row, false)).join("")
+      document.getElementById("reboundEngineCards").innerHTML = flPage.slice.map(row => renderEngineCard(row, false)).join("")
         || `<div class="empty">今日無符合 RB25 高檔回測再突破候選。</div>`;
+      const rbPager = document.getElementById("reboundEnginePager");
+      if (rbPager) rbPager.innerHTML = renderPagerHtml("rb25", flPage, "radar4CoreSection");
 
       const sqRows = activeVar.squeeze_candidates || [];
-      document.getElementById("squeezeEngineRows").innerHTML = sqRows.map(row => renderEngineRow(row, true)).join("")
+      const sqPage = paginateRows(sqRows, "squeeze");
+      document.getElementById("squeezeEngineRows").innerHTML = sqPage.slice.map(row => renderEngineRow(row, true)).join("")
         || `<tr><td colspan="4" class="empty">今日無符合融券軋空（Q7）或資減券增法人買（Q3）候選。</td></tr>`;
-      document.getElementById("squeezeEngineCards").innerHTML = sqRows.map(row => renderEngineCard(row, true)).join("")
+      document.getElementById("squeezeEngineCards").innerHTML = sqPage.slice.map(row => renderEngineCard(row, true)).join("")
         || `<div class="empty">今日無符合融券軋空或資減券增候選。</div>`;
+      const sqPager = document.getElementById("squeezeEnginePager");
+      if (sqPager) sqPager.innerHTML = renderPagerHtml("squeeze", sqPage, "radar4CoreSection");
     }
 
     function renderHeroSummary(tracking) {
@@ -1356,8 +1777,12 @@
     ["forwardSearch", "forwardStatusFilter", "forwardTypeFilter", "forwardSort"].forEach(id => {
       const el = document.getElementById(id);
       if (el) {
-        el.addEventListener("input", renderForwardFiltered);
-        el.addEventListener("change", renderForwardFiltered);
+        const onFilterChange = () => {
+          pagerState.forward = 1;
+          renderForwardFiltered();
+        };
+        el.addEventListener("input", onFilterChange);
+        el.addEventListener("change", onFilterChange);
       }
     });
     document.getElementById("forwardClearFilter").addEventListener("click", () => {
@@ -1365,8 +1790,739 @@
       document.getElementById("forwardStatusFilter").value = "ALL";
       document.getElementById("forwardTypeFilter").value = "ALL";
       document.getElementById("forwardSort").value = "DATE_DESC";
+      pagerState.forward = 1;
       renderForwardFiltered();
     });
+
+    // =====================================================================
+    // 互動式 K 線彈窗（CSV 讀取 + MA5/10/20/60 + 進出場點與止損/加碼參考線）
+    // =====================================================================
+    function resolveManifestPath(item) {
+      const file = String(item?.file || "").replaceAll("\\", "/");
+      return file.startsWith("../data/") ? file.replace(/^\.\.\/data\//, "data/") : file;
+    }
+
+    function loadManifestOnce() {
+      if (klineState.manifestLoaded) return Promise.resolve(klineState.manifest);
+      if (klineState.manifestPromise) return klineState.manifestPromise;
+      klineState.manifestPromise = fetch(`${MANIFEST_URL}?t=${Date.now()}`, { cache: "no-store" })
+        .then(res => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json();
+        })
+        .then(list => {
+          klineState.manifest = new Map((list || []).map(item => [
+            String(item.key || `${String(item.market || "").toUpperCase()}:${item.stock_no || ""}`),
+            { ...item, file: resolveManifestPath(item) },
+          ]));
+          klineState.manifestLoaded = true;
+          return klineState.manifest;
+        })
+        .catch(() => {
+          klineState.manifestLoaded = false;
+          klineState.manifestPromise = null;
+          return klineState.manifest;
+        });
+      return klineState.manifestPromise;
+    }
+
+    function parseCsvLine(line) {
+      const out = [];
+      let cur = "";
+      let quoted = false;
+      for (let i = 0; i < line.length; i += 1) {
+        const ch = line[i];
+        const next = line[i + 1];
+        if (ch === '"' && quoted && next === '"') { cur += '"'; i += 1; }
+        else if (ch === '"') quoted = !quoted;
+        else if (ch === "," && !quoted) { out.push(cur); cur = ""; }
+        else cur += ch;
+      }
+      out.push(cur);
+      return out;
+    }
+
+    function parseStockCsv(text) {
+      const lines = text.replace(/^\uFEFF/, "").trim().split(/\r?\n/).filter(Boolean);
+      const headers = parseCsvLine(lines.shift() || "").map(h => h.trim());
+      const toNum = v => {
+        const n = Number(String(v || "").replace(/,/g, "").trim());
+        return Number.isFinite(n) ? n : null;
+      };
+      const rows = lines.map(line => {
+        const vals = parseCsvLine(line);
+        const raw = {};
+        headers.forEach((h, idx) => { raw[h] = vals[idx]; });
+        return {
+          date: raw.date,
+          open: toNum(raw.open),
+          high: toNum(raw.high),
+          low: toNum(raw.low),
+          close: toNum(raw.close),
+          volume: toNum(raw.volume_shares || raw.volume || "0") || 0,
+        };
+      }).filter(r => r.date && [r.open, r.high, r.low, r.close].every(Number.isFinite));
+      rows.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      return rows.map((row, idx) => {
+        const enriched = { ...row };
+        [5, 10, 20, 60].forEach(win => {
+          if (idx < win - 1) enriched[`ma${win}`] = null;
+          else {
+            let sum = 0;
+            for (let k = idx - win + 1; k <= idx; k += 1) sum += rows[k].close;
+            enriched[`ma${win}`] = sum / win;
+          }
+        });
+        return enriched;
+      });
+    }
+
+    async function loadStockCandles(market, stockNo) {
+      await loadManifestOnce();
+      const key = `${String(market || "").toUpperCase()}:${String(stockNo || "")}`;
+      let entry = klineState.manifest.get(key);
+      if (!entry) {
+        // 備援：以股票代號比對
+        for (const v of klineState.manifest.values()) {
+          if (String(v.stock_no) === String(stockNo)) { entry = v; break; }
+        }
+      }
+      if (!entry || !entry.file) throw new Error(`找不到 ${key} 的歷史 K 線資料檔`);
+      if (klineState.csvCache.has(entry.file)) return klineState.csvCache.get(entry.file);
+      const res = await fetch(encodeURI(entry.file), { cache: "no-store" });
+      if (!res.ok) throw new Error(`無法載入 K 線檔（HTTP ${res.status}）`);
+      const rows = parseStockCsv(await res.text());
+      klineState.csvCache.set(entry.file, rows);
+      return rows;
+    }
+
+    function klineDateIndex(rows, dateStr) {
+      if (!dateStr || !rows.length) return -1;
+      const exact = rows.findIndex(r => r.date === dateStr);
+      if (exact >= 0) return exact;
+      return rows.findIndex(r => r.date > dateStr);
+    }
+
+    function klinePalette() {
+      const dark = document.documentElement.dataset.theme === "dark";
+      return dark
+        ? { bg: "#111720", grid: "#263142", text: "#9aa7b8", cross: "rgba(203, 213, 225, 0.45)", fg: "#e8eef6" }
+        : { bg: "#fbfcfe", grid: "#e5ebf4", text: "#66758c", cross: "rgba(15, 23, 42, 0.35)", fg: "#152033" };
+    }
+
+    function clampKlineRange(start, end) {
+      const total = klineState.rows.length;
+      if (!total) return { start: 0, end: 0 };
+      const minBars = Math.min(24, total);
+      const size = Math.max(minBars, Math.min(total, end - start + 1));
+      const safeStart = Math.max(0, Math.min(start, total - size));
+      return { start: safeStart, end: safeStart + size - 1 };
+    }
+
+    function buildKlineAnnotations(payload, rows) {
+      const row = payload.row || {};
+      const mkt = String(row.market || "").toUpperCase();
+      const code = String(row.stock_no || "");
+      const markers = [];
+      const hlines = [];
+      const tradeList = [];
+      let activeTradeIdx = 0;
+
+      // 彙整同股在正式追蹤或歷史未實現中的所有交易（讓點擊卡片時可一次看到母單＋加碼單與歷史進出）
+      const allForward = (cachedTracking?.formal_forward_records || []).filter(
+        r => String(r.stock_no) === code && (!mkt || String(r.market || "").toUpperCase() === mkt) && (r.entry_date || r.signal_date)
+      );
+      const allUnresolved = (cachedTracking?.historical_unresolved_units || []).filter(
+        r => String(r.stock_no) === code && (!mkt || String(r.market || "").toUpperCase() === mkt)
+      );
+
+      if (payload.source === "forward" || payload.source === "unresolved") {
+        const srcList = payload.source === "forward" ? allForward : allUnresolved;
+        const list = srcList.length ? srcList : [row];
+        list.forEach((tr, idx) => {
+          const isMatch = (tr.id && row.id && tr.id === row.id)
+            || (tr.signal_date === row.signal_date && tr.entry_date === row.entry_date && (tr.unit_type || "base") === (row.unit_type || "base"));
+          if (isMatch) activeTradeIdx = idx;
+          const st = payload.source === "forward" ? statusLabel(tr.status) : (tr.unresolved ? "持有中" : "已出場");
+          const unitTag = tr.unit_type === "addon" ? `加碼#${tr.addon_number || 1}` : "母單";
+          const latestRow = rows[rows.length - 1];
+          const entryPx = Number(tr.entry_price);
+          const exitPx = Number(tr.exit_price);
+          const retPct = st === "已出場" ? tr.return_pct : (tr.unrealized_return_pct ?? tr.return_pct);
+          const tObj = {
+            idx,
+            unitTag,
+            status: st,
+            signalDate: tr.signal_date || "",
+            entryDate: tr.entry_date || "",
+            entryPrice: Number.isFinite(entryPx) && entryPx > 0 ? entryPx : null,
+            exitDate: st === "已出場" ? (tr.exit_date || "") : (tr.valuation_date || latestRow?.date || ""),
+            exitPrice: st === "已出場"
+              ? (Number.isFinite(exitPx) && exitPx > 0 ? exitPx : null)
+              : (Number.isFinite(Number(tr.latest_close)) ? Number(tr.latest_close) : (latestRow?.close ?? null)),
+            exitReason: tr.exit_reason || (st === "持有中" ? "持有中（最新收盤）" : ""),
+            retPct: retPct != null && Number.isFinite(Number(retPct)) ? Number(retPct) : null,
+            isHolding: st === "持有中",
+            isFailed: st === "次日開盤未達進場條件" || st === "待次日開盤",
+          };
+          tradeList.push(tObj);
+        });
+      } else {
+        // 四核雷達 / MWP-C 雷達 / 差異稽核卡片：標示訊號日 + 止損 / 加碼 / 進場上限參考線，並附帶同股正式進出點（若有）
+        const sigDate = row.date || row.signal_date || cachedTracking?.as_of_daily_signal_date || rows[rows.length - 1]?.date;
+        const sigIdx = klineDateIndex(rows, sigDate);
+        const sigPx = Number.isFinite(Number(row.close)) ? Number(row.close) : (sigIdx >= 0 ? rows[sigIdx].close : null);
+        if (sigDate && sigPx != null) {
+          markers.push({ date: sigDate, price: sigPx, type: "signal", label: "訊號日", highlight: true, tradeIdx: -1 });
+        }
+        if (Number.isFinite(Number(row.init_stop_price)) && Number(row.init_stop_price) > 0) {
+          hlines.push({ price: Number(row.init_stop_price), label: `止損 ${fmtPrice(row.init_stop_price)}`, color: "#d92d43", dash: [5, 4] });
+        }
+        if (Number.isFinite(Number(row.pyramid_trigger_price)) && Number(row.pyramid_trigger_price) > 0) {
+          hlines.push({ price: Number(row.pyramid_trigger_price), label: `+12%加碼 ${fmtPrice(row.pyramid_trigger_price)}`, color: "#7c3aed", dash: [5, 4] });
+        }
+        if (Number.isFinite(Number(row.entry_limit_price)) && Number(row.entry_limit_price) > 0) {
+          hlines.push({ price: Number(row.entry_limit_price), label: `進場上限 ${fmtPrice(row.entry_limit_price)}`, color: "#0f8a62", dash: [5, 4] });
+        }
+        // 若該股正好也有正式追蹤的已進場紀錄，一併疊加上去供參考
+        allForward.filter(r => r.entry_date && Number(r.entry_price) > 0).forEach((tr, idx) => {
+          const st = statusLabel(tr.status);
+          const latestRow = rows[rows.length - 1];
+          tradeList.push({
+            idx,
+            unitTag: tr.unit_type === "addon" ? `加碼#${tr.addon_number || 1}` : "正式母單",
+            status: st,
+            signalDate: tr.signal_date || "",
+            entryDate: tr.entry_date || "",
+            entryPrice: Number(tr.entry_price),
+            exitDate: st === "已出場" ? (tr.exit_date || "") : (latestRow?.date || ""),
+            exitPrice: st === "已出場" ? Number(tr.exit_price) : (latestRow?.close ?? null),
+            exitReason: tr.exit_reason || (st === "持有中" ? "持有中" : ""),
+            retPct: st === "已出場" ? Number(tr.return_pct) : Number(tr.unrealized_return_pct),
+            isHolding: st === "持有中",
+            isFailed: false,
+          });
+        });
+      }
+
+      // 依 tradeList 產生進出場與訊號標記
+      tradeList.forEach((tr, idx) => {
+        const hi = idx === activeTradeIdx && (payload.source === "forward" || payload.source === "unresolved");
+        const prefix = tradeList.length > 1 ? `#${idx + 1} ` : "";
+        if (tr.signalDate) {
+          const sIdx = klineDateIndex(rows, tr.signalDate);
+          if (sIdx >= 0) {
+            markers.push({
+              date: tr.signalDate,
+              price: rows[sIdx].close,
+              type: "signal",
+              label: `${prefix}訊號`,
+              highlight: hi,
+              tradeIdx: idx,
+            });
+          }
+        }
+        if (tr.entryDate && tr.entryPrice != null && !tr.isFailed) {
+          markers.push({
+            date: tr.entryDate,
+            price: tr.entryPrice,
+            type: "entry",
+            label: `${prefix}進 ${fmtPrice(tr.entryPrice)}`,
+            highlight: hi,
+            tradeIdx: idx,
+          });
+        }
+        if (tr.exitDate && tr.exitPrice != null && !tr.isFailed) {
+          markers.push({
+            date: tr.exitDate,
+            price: tr.exitPrice,
+            type: tr.isHolding ? "hold" : "exit",
+            label: tr.isHolding ? `${prefix}持有 ${fmtPrice(tr.exitPrice)}` : `${prefix}出 ${fmtPrice(tr.exitPrice)}`,
+            highlight: hi,
+            tradeIdx: idx,
+          });
+        }
+      });
+
+      return { markers, hlines, tradeList, activeTradeIdx };
+    }
+
+    function computeFocusRange(rows, tradeList, activeTradeIdx, markers) {
+      const anchors = [];
+      const activeTrade = tradeList[activeTradeIdx];
+      if (activeTrade) {
+        [activeTrade.signalDate, activeTrade.entryDate, activeTrade.exitDate].forEach(d => {
+          const i = klineDateIndex(rows, d);
+          if (i >= 0) anchors.push(i);
+        });
+      }
+      if (!anchors.length) {
+        markers.forEach(m => {
+          const i = klineDateIndex(rows, m.date);
+          if (i >= 0) anchors.push(i);
+        });
+      }
+      if (!anchors.length) return clampKlineRange(Math.max(0, rows.length - 75), rows.length - 1);
+      const minI = Math.min(...anchors);
+      const maxI = Math.max(...anchors);
+      return clampKlineRange(Math.max(0, minI - 24), Math.min(rows.length - 1, maxI + 24));
+    }
+
+    function renderKlineSummaryAndTrades() {
+      const pillsEl = document.getElementById("klineSummaryPills");
+      const boxEl = document.getElementById("klineTradesBox");
+      if (!pillsEl || !boxEl || !klineState.context) return;
+      const { source, row } = klineState.context;
+      const pills = [];
+      const tr = klineState.tradeList[klineState.activeTradeIdx];
+
+      if ((source === "forward" || source === "unresolved") && tr) {
+        if (tr.signalDate) pills.push(`<span class="kline-pill sig">◆ 訊號日 ${escapeHtml(tr.signalDate)}</span>`);
+        if (tr.entryDate && tr.entryPrice != null && !tr.isFailed) {
+          pills.push(`<span class="kline-pill entry">▲ 進場 ${escapeHtml(tr.entryDate)} @ ${fmtPrice(tr.entryPrice)}</span>`);
+        }
+        if (tr.exitDate && tr.exitPrice != null && !tr.isFailed) {
+          pills.push(tr.isHolding
+            ? `<span class="kline-pill hold">● 持有中 ${escapeHtml(tr.exitDate)} @ ${fmtPrice(tr.exitPrice)}</span>`
+            : `<span class="kline-pill exit">▼ 出場 ${escapeHtml(tr.exitDate)} @ ${fmtPrice(tr.exitPrice)}</span>`);
+        }
+        if (tr.retPct != null) {
+          const cls = tr.retPct >= 0 ? "entry" : "exit";
+          pills.push(`<span class="kline-pill ${cls}">報酬 ${fmtSigned(tr.retPct, "%")}</span>`);
+        }
+        if (tr.exitReason) pills.push(`<span class="kline-pill">${escapeHtml(tr.exitReason)}</span>`);
+      } else {
+        if (row.date || row.signal_date) pills.push(`<span class="kline-pill sig">◆ 訊號日 ${escapeHtml(row.date || row.signal_date)} · 收 ${fmtPrice(row.close)}</span>`);
+        if (row.entry_zone) pills.push(`<span class="kline-pill entry">限開盤 ${escapeHtml(row.entry_zone)}</span>`);
+        if (row.entry_limit_price != null) pills.push(`<span class="kline-pill entry">折價進場上限 ${fmtPrice(row.entry_limit_price)}</span>`);
+        if (row.init_stop_price != null) pills.push(`<span class="kline-pill exit">止損 ${fmtPrice(row.init_stop_price)}</span>`);
+        if (row.pyramid_trigger_price != null) pills.push(`<span class="kline-pill">+12%加碼 ${fmtPrice(row.pyramid_trigger_price)}</span>`);
+        if (Array.isArray(row.reasons) && row.reasons.length) {
+          pills.push(`<span class="kline-pill exit">略掉原因：${escapeHtml(row.reasons.join("；"))}</span>`);
+        }
+      }
+      pillsEl.innerHTML = pills.join("");
+
+      if (klineState.tradeList.length > 0) {
+        boxEl.innerHTML = klineState.tradeList.map((t, idx) => {
+          const active = idx === klineState.activeTradeIdx && (source === "forward" || source === "unresolved");
+          const retStr = t.retPct != null ? fmtSigned(t.retPct, "%") : "-";
+          const retCls = t.retPct == null ? "" : (t.retPct >= 0 ? "status-good" : "status-bad");
+          return `
+            <button class="kline-trade-btn ${active ? "active" : ""}" type="button" data-kline-trade-idx="${idx}">
+              <span><strong>#${idx + 1} ${escapeHtml(t.unitTag)}（${escapeHtml(t.status)}）</strong>｜進 ${escapeHtml(t.entryDate || "-")} @ ${fmtPrice(t.entryPrice)} → ${t.isHolding ? "現價" : "出"} ${escapeHtml(t.exitDate || "-")} @ ${fmtPrice(t.exitPrice)}</span>
+              <strong class="${retCls}">${escapeHtml(retStr)}</strong>
+            </button>`;
+        }).join("");
+      } else {
+        boxEl.innerHTML = "";
+      }
+    }
+
+    function drawKlineEmpty(msg) {
+      const canvas = document.getElementById("klineModalCanvas");
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const pal = klinePalette();
+      ctx.fillStyle = pal.bg;
+      ctx.fillRect(0, 0, rect.width, rect.height);
+      ctx.fillStyle = pal.text;
+      ctx.font = "13px Microsoft JhengHei, Arial";
+      ctx.textAlign = "center";
+      ctx.fillText(msg, rect.width / 2, rect.height / 2);
+    }
+
+    function updateKlineOhlcBar(candleIdx) {
+      const barEl = document.getElementById("klineOhlcBar");
+      if (!barEl) return;
+      const rows = klineState.candleRows || [];
+      if (!rows.length) {
+        barEl.textContent = "尚無 K 線資料";
+        return;
+      }
+      const idx = clamp(candleIdx == null ? rows.length - 1 : candleIdx, 0, rows.length - 1);
+      const r = rows[idx];
+      const prev = idx > 0 ? rows[idx - 1] : null;
+      const chg = prev && prev.close > 0 ? (r.close / prev.close - 1) * 100 : null;
+      const lots = Math.round((r.volume || 0) / 1000).toLocaleString("zh-TW");
+      barEl.textContent = `${r.date}｜開 ${fmtPrice(r.open)} 高 ${fmtPrice(r.high)} 低 ${fmtPrice(r.low)} 收 ${fmtPrice(r.close)} (${chg != null ? fmtSigned(chg, "%") : "-"})｜量 ${lots}張｜MA5 ${fmtPrice(r.ma5)} / MA10 ${fmtPrice(r.ma10)} / MA20 ${fmtPrice(r.ma20)} / MA60 ${fmtPrice(r.ma60)}`;
+    }
+
+    function drawKlineModal(hoverIdx = null) {
+      const rows = klineState.rows;
+      if (!rows.length) return drawKlineEmpty("查無此股 K 線歷史資料");
+      const canvas = document.getElementById("klineModalCanvas");
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const width = rect.width;
+      const height = rect.height;
+      const pad = { top: 20, right: 56, bottom: 26, left: 10 };
+      const volH = Math.max(44, Math.min(68, height * 0.22));
+      const volBottom = height - pad.bottom;
+      const volTop = volBottom - volH;
+      const priceBottom = volTop - 12;
+
+      const range = clampKlineRange(klineState.viewStart, klineState.viewEnd);
+      klineState.viewStart = range.start;
+      klineState.viewEnd = range.end;
+      const candleRows = rows.slice(range.start, range.end + 1);
+
+      const highs = candleRows.map(r => r.high);
+      const lows = candleRows.map(r => r.low);
+      klineState.markers.forEach(m => {
+        const si = klineDateIndex(rows, m.date);
+        if (si >= range.start && si <= range.end && Number.isFinite(Number(m.price))) {
+          highs.push(Number(m.price));
+          lows.push(Number(m.price));
+        }
+      });
+      klineState.hlines.forEach(hl => {
+        if (Number.isFinite(Number(hl.price))) {
+          highs.push(Number(hl.price));
+          lows.push(Number(hl.price));
+        }
+      });
+
+      const maxP = Math.max(...highs) * 1.03;
+      const minP = Math.min(...lows) * 0.97;
+      const pSpan = Math.max(0.5, maxP - minP);
+      const maxVol = Math.max(1, ...candleRows.map(r => r.volume));
+      const plotW = width - pad.left - pad.right;
+      const xStep = plotW / Math.max(1, candleRows.length);
+      const bodyW = Math.max(2, Math.min(9, xStep * 0.6));
+      const xAt = idx => pad.left + idx * xStep + xStep / 2;
+      const yPrice = val => pad.top + ((maxP - val) / pSpan) * (priceBottom - pad.top);
+      const yVol = val => volBottom - (val / maxVol) * volH;
+
+      klineState.pad = pad;
+      klineState.xStep = xStep;
+      klineState.candleRows = candleRows;
+      const pal = klinePalette();
+
+      ctx.fillStyle = pal.bg;
+      ctx.fillRect(0, 0, width, height);
+
+      // 格線與右側價格刻度
+      ctx.strokeStyle = pal.grid;
+      ctx.lineWidth = 1;
+      ctx.fillStyle = pal.text;
+      ctx.font = "11px Microsoft JhengHei, Arial";
+      ctx.textAlign = "right";
+      for (let g = 0; g <= 4; g += 1) {
+        const y = pad.top + (g / 4) * (priceBottom - pad.top);
+        const px = maxP - (g / 4) * pSpan;
+        ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(width - pad.right, y); ctx.stroke();
+        ctx.fillText(fmtPrice(px), width - 4, y + 4);
+      }
+
+      // 水平價位參考線（止損 / 加碼 / 進場上限）
+      klineState.hlines.forEach(hl => {
+        const y = yPrice(hl.price);
+        if (y < pad.top - 4 || y > priceBottom + 4) return;
+        ctx.save();
+        ctx.strokeStyle = hl.color;
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash(hl.dash || [5, 4]);
+        ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(width - pad.right, y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = hl.color;
+        ctx.font = "bold 10px Microsoft JhengHei, Arial";
+        ctx.textAlign = "left";
+        ctx.fillText(hl.label, pad.left + 4, Math.max(pad.top + 10, y - 4));
+        ctx.restore();
+      });
+
+      // K 線與成交量
+      candleRows.forEach((r, idx) => {
+        const x = xAt(idx);
+        const up = r.close >= r.open;
+        const col = up ? "#d92d43" : "#0f8a62";
+        ctx.strokeStyle = col;
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.moveTo(x, yPrice(r.high)); ctx.lineTo(x, yPrice(r.low)); ctx.stroke();
+        const oy = yPrice(r.open);
+        const cy = yPrice(r.close);
+        ctx.fillRect(x - bodyW / 2, Math.min(oy, cy), bodyW, Math.max(1.8, Math.abs(cy - oy)));
+        ctx.globalAlpha = 0.25;
+        const vy = yVol(r.volume);
+        ctx.fillRect(x - bodyW / 2, vy, bodyW, Math.max(1, volBottom - vy));
+        ctx.globalAlpha = 1;
+      });
+
+      // 均線 MA5 / MA10 / MA20 / MA60
+      [["ma5", "#2563eb"], ["ma10", "#f59e0b"], ["ma20", "#0f766e"], ["ma60", "#7c3aed"]].forEach(([key, col]) => {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        let started = false;
+        candleRows.forEach((r, idx) => {
+          const v = r[key];
+          if (!Number.isFinite(Number(v))) return;
+          const x = xAt(idx);
+          const y = yPrice(v);
+          if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      });
+
+      // 進場到出場（或現價）連線
+      klineState.tradeList.forEach((tr, idx) => {
+        if (tr.isFailed || !tr.entryDate || !tr.exitDate || tr.entryPrice == null || tr.exitPrice == null) return;
+        const ei = klineDateIndex(rows, tr.entryDate) - range.start;
+        const xi = klineDateIndex(rows, tr.exitDate) - range.start;
+        if ((ei < 0 && xi < 0) || (ei >= candleRows.length && xi >= candleRows.length)) return;
+        const x1 = xAt(clamp(ei, 0, candleRows.length - 1));
+        const y1 = yPrice(tr.entryPrice);
+        const x2 = xAt(clamp(xi, 0, candleRows.length - 1));
+        const y2 = yPrice(tr.exitPrice);
+        ctx.save();
+        ctx.strokeStyle = (tr.exitPrice >= tr.entryPrice) ? "rgba(15, 138, 98, 0.75)" : "rgba(217, 45, 67, 0.75)";
+        ctx.lineWidth = idx === klineState.activeTradeIdx ? 2 : 1.2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.restore();
+      });
+
+      // 標記：訊號日 / 進場點 / 出場點 / 持有中現價
+      klineState.markers.forEach(m => {
+        const si = klineDateIndex(rows, m.date);
+        const vi = si - range.start;
+        if (vi < 0 || vi >= candleRows.length) return;
+        const x = xAt(vi);
+        const y = yPrice(m.price);
+        const isHi = Boolean(m.highlight);
+        let col = "#2563eb";
+        if (m.type === "entry") col = "#0f8a62";
+        else if (m.type === "exit") col = "#d92d43";
+        else if (m.type === "hold") col = "#d97706";
+
+        ctx.save();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = isHi ? 1.8 : 1;
+        ctx.globalAlpha = isHi ? 0.55 : 0.3;
+        ctx.beginPath(); ctx.moveTo(x, pad.top); ctx.lineTo(x, volBottom); ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = col;
+
+        if (m.type === "entry") {
+          ctx.beginPath(); ctx.moveTo(x, y - 9); ctx.lineTo(x - 7, y + 5); ctx.lineTo(x + 7, y + 5); ctx.closePath(); ctx.fill();
+        } else if (m.type === "exit") {
+          ctx.beginPath(); ctx.moveTo(x, y + 9); ctx.lineTo(x - 7, y - 5); ctx.lineTo(x + 7, y - 5); ctx.closePath(); ctx.fill();
+        } else if (m.type === "hold") {
+          ctx.beginPath(); ctx.arc(x, y, 5.5, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x + 5, y); ctx.lineTo(x, y + 6); ctx.lineTo(x - 5, y); ctx.closePath(); ctx.fill();
+        }
+
+        ctx.font = `${isHi ? "bold" : "600"} 10px Microsoft JhengHei, Arial`;
+        ctx.textAlign = "center";
+        const labelX = clamp(x, pad.left + 36, width - pad.right - 36);
+        const labelY = m.type === "exit" ? Math.min(priceBottom - 3, y + 19) : Math.max(pad.top + 10, y - 12);
+        ctx.fillText(m.label, labelX, labelY);
+        ctx.restore();
+      });
+
+      // 成交量分隔線與日期軸
+      ctx.strokeStyle = pal.grid;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, volTop); ctx.lineTo(width - pad.right, volTop);
+      ctx.moveTo(pad.left, volBottom); ctx.lineTo(width - pad.right, volBottom);
+      ctx.stroke();
+      ctx.fillStyle = pal.text;
+      ctx.font = "10px Microsoft JhengHei, Arial";
+      ctx.textAlign = "left";
+      ctx.fillText(candleRows[0]?.date || "", pad.left, height - 8);
+      ctx.textAlign = "right";
+      ctx.fillText(candleRows[candleRows.length - 1]?.date || "", width - pad.right, height - 8);
+      ctx.fillText(`${Math.round(maxVol / 1000).toLocaleString("zh-TW")}張`, width - 4, volTop + 10);
+
+      // 十字線與 OHLC 資訊條
+      const safeHover = hoverIdx === null ? null : clamp(hoverIdx, 0, candleRows.length - 1);
+      if (safeHover !== null && candleRows[safeHover]) {
+        const r = candleRows[safeHover];
+        const x = xAt(safeHover);
+        const y = yPrice(r.close);
+        ctx.save();
+        ctx.strokeStyle = pal.cross;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(x, pad.top); ctx.lineTo(x, volBottom);
+        ctx.moveTo(pad.left, y); ctx.lineTo(width - pad.right, y);
+        ctx.stroke();
+        ctx.restore();
+        updateKlineOhlcBar(safeHover);
+      } else {
+        updateKlineOhlcBar(candleRows.length - 1);
+      }
+    }
+
+    function focusKlineTrade(idx) {
+      if (!klineState.tradeList[idx] || !klineState.rows.length) return;
+      klineState.activeTradeIdx = idx;
+      klineState.markers.forEach(m => { m.highlight = m.tradeIdx === idx; });
+      const range = computeFocusRange(klineState.rows, klineState.tradeList, idx, klineState.markers);
+      klineState.viewStart = range.start;
+      klineState.viewEnd = range.end;
+      renderKlineSummaryAndTrades();
+      drawKlineModal();
+    }
+
+    async function openKlineModal(payload) {
+      const modal = document.getElementById("klineModal");
+      if (!modal) return;
+      const row = payload.row || {};
+      const mkt = String(row.market || "").toUpperCase();
+      const code = String(row.stock_no || "");
+      const title = row.label || `${code} ${row.stock_name || ""}`.trim() || "個股 K 線";
+      const srcLabel = ({
+        forward: "正式追蹤",
+        unresolved: "歷史未出場續算",
+        engine: "純做多四核雷達",
+        mwpRadar: "MWP-C Pullback 雷達",
+        diff: "3.0 vs 3.1 差異稽核",
+      })[payload.source] || "個股";
+
+      klineState.open = true;
+      klineState.context = payload;
+      klineState.rows = [];
+      klineState.markers = [];
+      klineState.hlines = [];
+      klineState.tradeList = [];
+      document.getElementById("klineModalTitle").textContent = `${title} · K 線圖`;
+      document.getElementById("klineModalSub").textContent = `${marketLabel(mkt)}｜來源：${srcLabel}（手指可左右滑動平移、點擊看每日價量）`;
+      document.getElementById("klineSummaryPills").innerHTML = "";
+      document.getElementById("klineTradesBox").innerHTML = "";
+      document.getElementById("klineOhlcBar").textContent = "載入個股歷史 K 線中...";
+      modal.classList.add("open");
+      document.body.style.overflow = "hidden";
+      requestAnimationFrame(() => drawKlineEmpty("載入 K 線資料中..."));
+
+      try {
+        const rows = await loadStockCandles(mkt, code);
+        if (!klineState.open) return;
+        klineState.rows = rows;
+        const ann = buildKlineAnnotations(payload, rows);
+        klineState.markers = ann.markers;
+        klineState.hlines = ann.hlines;
+        klineState.tradeList = ann.tradeList;
+        klineState.activeTradeIdx = ann.activeTradeIdx;
+        const range = computeFocusRange(rows, ann.tradeList, ann.activeTradeIdx, ann.markers);
+        klineState.viewStart = range.start;
+        klineState.viewEnd = range.end;
+        renderKlineSummaryAndTrades();
+        drawKlineModal();
+      } catch (err) {
+        drawKlineEmpty(`無法顯示 K 線：${err.message}`);
+        document.getElementById("klineOhlcBar").textContent = `載入失敗：${err.message}`;
+      }
+    }
+
+    function closeKlineModal() {
+      const modal = document.getElementById("klineModal");
+      if (modal) modal.classList.remove("open");
+      klineState.open = false;
+      document.body.style.overflow = "";
+    }
+
+    function zoomKlineModal(factor) {
+      if (!klineState.rows.length) return;
+      const total = klineState.rows.length;
+      const curSize = klineState.viewEnd - klineState.viewStart + 1;
+      const minBars = Math.min(24, total);
+      const nextSize = clamp(Math.round(curSize * factor), minBars, total);
+      const center = Math.round((klineState.viewStart + klineState.viewEnd) / 2);
+      const r = clampKlineRange(Math.round(center - nextSize / 2), Math.round(center - nextSize / 2) + nextSize - 1);
+      klineState.viewStart = r.start;
+      klineState.viewEnd = r.end;
+      drawKlineModal();
+    }
+
+    document.getElementById("klineCloseBtn")?.addEventListener("click", closeKlineModal);
+    document.getElementById("klineModal")?.addEventListener("click", event => {
+      if (event.target.id === "klineModal") closeKlineModal();
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && klineState.open) closeKlineModal();
+    });
+    document.getElementById("klineZoomOut")?.addEventListener("click", () => zoomKlineModal(1.35));
+    document.getElementById("klineZoomIn")?.addEventListener("click", () => zoomKlineModal(0.72));
+    document.getElementById("klineResetView")?.addEventListener("click", () => {
+      if (!klineState.rows.length) return;
+      const r = computeFocusRange(klineState.rows, klineState.tradeList, klineState.activeTradeIdx, klineState.markers);
+      klineState.viewStart = r.start;
+      klineState.viewEnd = r.end;
+      drawKlineModal();
+    });
+    document.getElementById("klineRecent60")?.addEventListener("click", () => {
+      if (!klineState.rows.length) return;
+      const total = klineState.rows.length;
+      const r = clampKlineRange(Math.max(0, total - 60), total - 1);
+      klineState.viewStart = r.start;
+      klineState.viewEnd = r.end;
+      drawKlineModal();
+    });
+
+    (function bindKlineCanvasPointer() {
+      const canvas = document.getElementById("klineModalCanvas");
+      if (!canvas) return;
+      let drag = null;
+      const idxAtClientX = clientX => {
+        const rect = canvas.getBoundingClientRect();
+        return Math.round((clientX - rect.left - klineState.pad.left - klineState.xStep / 2) / Math.max(1, klineState.xStep));
+      };
+      canvas.addEventListener("pointerdown", e => {
+        if (!klineState.rows.length) return;
+        canvas.setPointerCapture?.(e.pointerId);
+        drag = { x: e.clientX, start: klineState.viewStart, size: klineState.viewEnd - klineState.viewStart + 1, moved: false };
+        drawKlineModal(idxAtClientX(e.clientX));
+      });
+      canvas.addEventListener("pointermove", e => {
+        if (!klineState.rows.length) return;
+        if (drag) {
+          const delta = Math.round((drag.x - e.clientX) / Math.max(1, klineState.xStep));
+          if (Math.abs(delta) >= 1) {
+            drag.moved = true;
+            const r = clampKlineRange(drag.start + delta, drag.start + delta + drag.size - 1);
+            klineState.viewStart = r.start;
+            klineState.viewEnd = r.end;
+            drawKlineModal(idxAtClientX(e.clientX));
+          }
+        } else if (e.pointerType === "mouse") {
+          drawKlineModal(idxAtClientX(e.clientX));
+        }
+      });
+      canvas.addEventListener("pointerup", e => {
+        canvas.releasePointerCapture?.(e.pointerId);
+        drag = null;
+      });
+      canvas.addEventListener("pointercancel", e => {
+        canvas.releasePointerCapture?.(e.pointerId);
+        drag = null;
+      });
+      canvas.addEventListener("wheel", e => {
+        if (!klineState.rows.length) return;
+        e.preventDefault();
+        zoomKlineModal(e.deltaY > 0 ? 1.2 : 0.82);
+      }, { passive: false });
+      window.addEventListener("resize", () => {
+        if (klineState.open && klineState.rows.length) drawKlineModal();
+      });
+    })();
+
+    // 預載全市場 K 線檔清單，點卡片時可秒開
+    loadManifestOnce();
 
     async function loadData() {
       const reloadBtn = document.getElementById("reloadButton");
@@ -1387,6 +2543,8 @@
         const backtest = payload.backtest || {};
         const tracking = payload.tracking || {};
         cachedTracking = tracking;
+        klineRegistry.clear();
+        klineRegistrySeq = 0;
 
         document.title = strategy.title || "MWP-C 報酬率優先低頻加碼策略";
         document.getElementById("dataMeta").textContent = `${strategy.code_meaning || "主升段回檔策略"} · ${strategy.status || "追蹤中"}`;
