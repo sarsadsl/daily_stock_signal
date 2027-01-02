@@ -141,7 +141,8 @@ if (Test-Path -LiteralPath $reportsSource) {
         "mwp_c_consolidation_parameter_sweep.json",
         "mwp_c_return_first_capped.json",
         "mwp_c_forward_records.json",
-        "mwp_a_strategy_tracking.json"
+        "mwp_a_strategy_tracking.json",
+        "oos_strategy_audit_tracking.json"
     )) {
         Copy-FileIfExists -Source (Join-Path $reportsSource $name) -Destination (Join-Path $reportsTarget $name)
     }

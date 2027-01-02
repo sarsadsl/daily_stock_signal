@@ -159,6 +159,7 @@
     .hero-badge.bear { background: rgba(217, 45, 67, 0.14); color: var(--red); border: 1px solid rgba(217, 45, 67, 0.35); }
     .hero-badge.warn { background: rgba(201, 130, 18, 0.14); color: var(--amber); border: 1px solid rgba(201, 130, 18, 0.35); }
     .hero-pills { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+    .hero-pills.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .hero-stat { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--soft); }
     .hero-stat span { display: block; font-size: 11px; color: var(--muted); font-weight: 800; }
     .hero-stat strong { display: block; font-size: 20px; margin-top: 2px; line-height: 1.15; }
@@ -613,13 +614,14 @@
       .actions { justify-content: flex-start; }
       .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .hero-pills { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .hero-pills.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .filter-bar { grid-template-columns: 1fr 1fr; }
     }
     @media (max-width: 760px) {
       .topbar, .top-wrap, .content, .lower-research { padding-left: 12px; padding-right: 12px; }
       .summary { grid-template-columns: 1fr; }
       .grid-2 { grid-template-columns: 1fr; }
-      .hero-pills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hero-pills, .hero-pills.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .desktop-regime-extra { grid-column: auto !important; }
       /* 手機預設切換為卡片視圖，並保留橫滑切換鈕 */
       .view-toggle-btn { display: inline-flex; align-items: center; }
@@ -668,10 +670,10 @@
             <span class="hero-badge warn" id="heroChipBadge">籌碼溫度判讀中</span>
           </div>
           <div class="hero-quick-links">
+            <a class="quick-jump primary" href="#oosAuditSection">🎯 各測項OOS追蹤</a>
             <a class="quick-jump primary" href="#radar4CoreSection">⚡ 四核雷達</a>
             <a class="quick-jump primary" href="#p3bRadarSection">🛡️ P3b急殺承接</a>
-            <a class="quick-jump" href="#forwardSection">📋 正式持倉明細</a>
-            <a class="quick-jump" href="#backtestFold">📊 回測與規則</a>
+            <a class="quick-jump" href="#forwardSection">📋 舊版MWP-C持倉</a>
           </div>
         </div>
         <div class="hero-pills">
@@ -701,9 +703,79 @@
     <!-- 主作戰雙欄：電腦左持倉、右雷達；手機先雷達、後持倉 -->
     <main class="content">
       <section class="col-positions">
+        <!-- 各測項 OOS 歷史追蹤驗收（已平倉 / 持有中 / 有訊號未進場） -->
+        <div class="panel responsive-view" id="oosAuditSection">
+          <div class="panel-head">
+            <h2 id="oosAuditTitle">🎯 各測項 OOS 歷史追蹤驗收（含未進場原因）</h2>
+            <div class="head-right">
+              <span class="count" id="oosAuditBadge">讀取中</span>
+              <button class="view-toggle-btn" type="button" data-toggle-view="oosAuditSection">切換表格</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="variant-switcher" id="oosTrackBar" role="tablist" aria-label="測項切換">
+              <button class="variant-btn active" type="button" data-oos-track="p3b_swing">
+                <span>🛡️ P3b 快打版</span><span class="variant-cnt" id="oosCnt_p3b_swing">-</span>
+              </button>
+              <button class="variant-btn" type="button" data-oos-track="p3b_trail">
+                <span>🌊 P3b 波段版</span><span class="variant-cnt" id="oosCnt_p3b_trail">-</span>
+              </button>
+              <button class="variant-btn" type="button" data-oos-track="v31_clean_a2">
+                <span>💎 四核 3.1 (A2)</span><span class="variant-cnt" id="oosCnt_v31_clean_a2">-</span>
+              </button>
+              <button class="variant-btn" type="button" data-oos-track="v31_clean_a4">
+                <span>⚖️ 四核 3.1 (A4)</span><span class="variant-cnt" id="oosCnt_v31_clean_a4">-</span>
+              </button>
+              <button class="variant-btn" type="button" data-oos-track="v30_current">
+                <span>📋 四核 3.0 原版</span><span class="variant-cnt" id="oosCnt_v30_current">-</span>
+              </button>
+            </div>
+            <div class="note" id="oosAuditNote">載入各測項 2026 下半年 OOS 完整歷史追蹤中...</div>
+            <div class="hero-pills cols-4" id="oosAuditKpis" style="margin-top:10px;"></div>
+
+            <div class="filter-bar" aria-label="OOS 追蹤篩選">
+              <input class="filter-input" id="oosSearch" type="search" placeholder="搜尋代號、名稱、攔截或出場原因...">
+              <select class="filter-select" id="oosStatusFilter" aria-label="狀態篩選">
+                <option value="ALL">全部（進場＋未進場）</option>
+                <option value="ENTERED">只看已進場（持倉＋平倉）</option>
+                <option value="HOLDING">只看持有中</option>
+                <option value="EXITED">只看已平倉</option>
+                <option value="SKIPPED">只看「有訊號未進場」</option>
+              </select>
+              <select class="filter-select" id="oosSkipFilter" aria-label="未進場原因篩選">
+                <option value="ALL">全部未進場原因</option>
+                <option value="開盤跳空超區間">開盤跳空超區間</option>
+                <option value="廣度過熱攔截">廣度過熱攔截</option>
+                <option value="外投撤退攔截">外投撤退攔截</option>
+                <option value="大盤空頭攔截">大盤空頭攔截</option>
+                <option value="同股持倉/冷卻">同股持倉/冷卻</option>
+                <option value="待次日開盤">待次日開盤</option>
+              </select>
+              <select class="filter-select" id="oosSort" aria-label="排序">
+                <option value="DATE_DESC">訊號日（新→舊）</option>
+                <option value="RET_DESC">報酬率（高→低）</option>
+                <option value="RET_ASC">報酬率（低→高）</option>
+              </select>
+              <button class="ghost-btn" id="oosClearFilter" type="button">重設</button>
+            </div>
+            <div class="filter-meta">
+              <span id="oosFilterMeta">-</span>
+              <span>點擊任一卡片即可看 K 線與進出場／攔截點</span>
+            </div>
+            <div class="table-wrap stock-list-scroll" style="margin-top:10px">
+              <table>
+                <thead><tr><th>股票 / 狀態</th><th>訊號日 / 關鍵指標</th><th>進出場或次日開盤</th><th>損益 / 未進場原因</th></tr></thead>
+                <tbody id="oosAuditRows"><tr><td colspan="4" class="empty">讀取中...</td></tr></tbody>
+              </table>
+            </div>
+            <div class="card-list" id="oosAuditCards" style="margin-top:10px"></div>
+            <div id="oosAuditPager"></div>
+          </div>
+        </div>
+
         <div class="panel responsive-view" id="forwardSection">
           <div class="panel-head">
-            <h2>正式追蹤中（持倉與已實現）</h2>
+            <h2>舊版 MWP-C 正式追蹤（持倉與已實現）</h2>
             <div class="head-right">
               <span class="count" id="forwardCount">0 筆</span>
               <button class="view-toggle-btn" type="button" data-toggle-view="forwardSection">切換表格</button>
@@ -972,9 +1044,11 @@
   <script src="mwp_c_strategy_helpers.js"></script>
   <script>
     const DATA_URL = "reports/mwp_a_strategy_tracking.json";
+    const OOS_AUDIT_URL = "reports/oos_strategy_audit_tracking.json";
     const MANIFEST_URL = "reports/stock_data_manifest.json";
     const PAGE_SIZE = 10;
     const pagerState = {
+      oosAudit: 1,
       forward: 1,
       unresolved: 1,
       mwpRadar: 1,
@@ -988,6 +1062,8 @@
       p3bRecent: 1,
     };
     let selectedP3bTab = "auto";
+    let cachedOosAudit = null;
+    let selectedOosTrack = localStorage.getItem("oosAuditTrack") || "p3b_swing";
     const klineRegistry = new Map();
     let klineRegistrySeq = 0;
     const klineState = {
@@ -1114,7 +1190,18 @@
         }
         return;
       }
-      // 2. 四核版本切換與 P3b 頁籤切換
+      // 2. 各測項 OOS 追蹤切換、四核版本切換與 P3b 頁籤切換
+      const oosTrackBtn = event.target.closest("[data-oos-track]");
+      if (oosTrackBtn) {
+        const nextTrack = oosTrackBtn.dataset.oosTrack;
+        if (nextTrack && cachedOosAudit) {
+          selectedOosTrack = nextTrack;
+          localStorage.setItem("oosAuditTrack", nextTrack);
+          pagerState.oosAudit = 1;
+          renderOosAuditSection();
+        }
+        return;
+      }
       const p3bTabBtn = event.target.closest("[data-p3b-tab]");
       if (p3bTabBtn) {
         const nextTab = p3bTabBtn.dataset.p3bTab;
@@ -1195,7 +1282,9 @@
     function handlePagerChange(key, nextPage, scrollTargetId) {
       pagerState[key] = nextPage;
       if (!cachedTracking) return;
-      if (key === "forward") {
+      if (key === "oosAudit") {
+        renderOosAuditSection();
+      } else if (key === "forward") {
         renderForwardFiltered();
       } else if (key === "unresolved") {
         renderUnresolved(cachedTracking.historical_unresolved_units || []);
@@ -1886,6 +1975,169 @@
       if (pagerEl) pagerEl.innerHTML = renderPagerHtml(pagerKey, pageInfo, "p3bRadarSection");
     }
 
+    function renderOosAuditSection() {
+      const sec = document.getElementById("oosAuditSection");
+      if (!sec) return;
+      if (!cachedOosAudit || !cachedOosAudit.tracks) {
+        const noteEl = document.getElementById("oosAuditNote");
+        if (noteEl) noteEl.textContent = "尚無各測項 OOS 歷史追蹤資料。";
+        return;
+      }
+      const tracks = cachedOosAudit.tracks;
+      if (!tracks[selectedOosTrack]) {
+        selectedOosTrack = cachedOosAudit.default_track || Object.keys(tracks)[0];
+      }
+      const track = tracks[selectedOosTrack];
+      const s = track.summary || {};
+
+      // 更新 5 顆測項按鈕數量與 active 狀態
+      Object.keys(tracks).forEach(tid => {
+        const ts = tracks[tid]?.summary || {};
+        const cntEl = document.getElementById(`oosCnt_${tid}`);
+        if (cntEl) cntEl.textContent = `進${fmtNum(ts.entered_count || 0)} / 未${fmtNum(ts.skipped_count || 0)}`;
+        const btn = document.querySelector(`#oosTrackBar [data-oos-track="${tid}"]`);
+        if (btn) btn.classList.toggle("active", tid === selectedOosTrack);
+      });
+
+      const titleEl = document.getElementById("oosAuditTitle");
+      if (titleEl) titleEl.textContent = `🎯 OOS 歷史追蹤 · ${track.short_label || track.label}`;
+      const badgeEl = document.getElementById("oosAuditBadge");
+      if (badgeEl) badgeEl.textContent = `${cachedOosAudit.period_start || "2026-06-24"} ～ ${cachedOosAudit.period_end || "-"}`;
+      const noteEl = document.getElementById("oosAuditNote");
+      if (noteEl) noteEl.textContent = track.description || "-";
+
+      const kpiEl = document.getElementById("oosAuditKpis");
+      if (kpiEl) {
+        const skipTop = Object.entries(s.skip_breakdown || {})
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 2)
+          .map(([k, v]) => `${k} ${v}`)
+          .join(" · ");
+        const pnlWan = Number.isFinite(Number(s.total_pnl)) ? `${(Number(s.total_pnl) / 10000).toFixed(1)}萬` : "-";
+        const ex2Wan = Number.isFinite(Number(s.ex_top2_pnl)) ? `${(Number(s.ex_top2_pnl) / 10000).toFixed(1)}萬` : "-";
+        kpiEl.innerHTML = `
+          <div class="hero-stat"><span>實際進場</span><strong>${fmtNum(s.entered_count)} 筆</strong><small>持有 ${fmtNum(s.holding_count)} / 平倉 ${fmtNum(s.exited_count)}</small></div>
+          <div class="hero-stat"><span>個股勝率 / PF</span><strong class="${Number(s.pf) >= 1 ? "status-good" : "status-bad"}">${fmtPct(s.stock_win_pct)} / ${fmtNum(s.pf)}</strong><small>${fmtNum(s.entered_stocks)} 檔不重複</small></div>
+          <div class="hero-stat"><span>OOS 淨利</span><strong class="${Number(s.total_pnl) >= 0 ? "status-good" : "status-bad"}">${Number(s.total_pnl) >= 0 ? "+" : ""}${pnlWan}</strong><small>扣前2檔 ${Number(s.ex_top2_pnl) >= 0 ? "+" : ""}${ex2Wan} (PF ${fmtNum(s.ex_top2_pf)})</small></div>
+          <div class="hero-stat"><span>有訊號未進場</span><strong>${fmtNum(s.skipped_count)} 筆</strong><small>${escapeHtml(skipTop || "無")}</small></div>
+        `;
+      }
+
+      // 篩選與排序
+      const q = (document.getElementById("oosSearch")?.value || "").trim().toLowerCase();
+      const stFilter = document.getElementById("oosStatusFilter")?.value || "ALL";
+      const skipFilter = document.getElementById("oosSkipFilter")?.value || "ALL";
+      const sortBy = document.getElementById("oosSort")?.value || "DATE_DESC";
+
+      const allRows = track.records || [];
+      const filtered = allRows.filter(r => {
+        if (stFilter === "ENTERED" && r.status === "有訊號未進場") return false;
+        if (stFilter === "HOLDING" && r.status !== "持有中") return false;
+        if (stFilter === "EXITED" && r.status !== "已平倉") return false;
+        if (stFilter === "SKIPPED" && r.status !== "有訊號未進場") return false;
+        if (skipFilter !== "ALL") {
+          if (r.status !== "有訊號未進場" || r.skip_category !== skipFilter) return false;
+        }
+        if (q) {
+          const hay = `${r.stock_no || ""} ${r.stock_name || ""} ${r.label || ""} ${r.engine || ""} ${r.status || ""} ${r.skip_category || ""} ${r.skip_reason || ""} ${r.exit_reason || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (sortBy === "RET_DESC" || sortBy === "RET_ASC") {
+          const ra = a.status === "有訊號未進場" ? (a.hypothetical_ret_pct ?? -9999) : (a.return_pct ?? -9999);
+          const rb = b.status === "有訊號未進場" ? (b.hypothetical_ret_pct ?? -9999) : (b.return_pct ?? -9999);
+          return sortBy === "RET_DESC" ? (rb - ra) : (ra - rb);
+        }
+        return String(b.signal_date || "").localeCompare(String(a.signal_date || ""));
+      });
+
+      const pageInfo = paginateRows(filtered, "oosAudit");
+      const slice = pageInfo.slice;
+      const metaEl = document.getElementById("oosFilterMeta");
+      if (metaEl) {
+        metaEl.textContent = `顯示第 ${pageInfo.start}–${pageInfo.end} 筆 / 共 ${filtered.length} 筆（每頁上限 ${PAGE_SIZE} 檔）`;
+      }
+
+      document.getElementById("oosAuditRows").innerHTML = slice.map(row => {
+        const isSkipped = row.status === "有訊號未進場";
+        const kid = registerKlinePayload({ source: isSkipped ? "oosSkipped" : "oosEntered", row, trackLabel: track.short_label });
+        const brokerHref = row.broker_url || `https://www.wantgoo.com/stock/${encodeURIComponent(row.stock_no || "")}/major-investors/main-trend`;
+        const statusPill = isSkipped
+          ? `<span class="scale-badge block">${escapeHtml(row.skip_category || "未進場")}</span>`
+          : `<span class="pnl-pill ${row.status === "持有中" ? "unrealized" : "realized"}">${escapeHtml(row.status)}</span>`;
+        const tierHtml = row.tier_label ? `<span class="tier-badge ${row.tier === "S" ? "tier-s" : "tier-a"}">${escapeHtml(row.tier_label)}</span>` : "";
+        const metricTxt = [
+          row.ret_5d_pct != null ? `5日 ${fmtSigned(row.ret_5d_pct, "%")}` : "",
+          row.rs_pct != null ? `RS ${fmtNum(row.rs_pct)}` : "",
+          row.inst_net_lots != null ? `法人 ${fmtSigned(row.inst_net_lots, "張")}` : "",
+          row.daytrade_pct != null ? `當沖 ${fmtNum(row.daytrade_pct)}%` : "",
+        ].filter(Boolean).join(" · ");
+        const tradeCol = isSkipped
+          ? `<strong>收 ${fmtNum(row.signal_close)}</strong><small>次日開 ${fmtNum(row.next_open)} (${row.next_gap_pct != null ? fmtSigned(row.next_gap_pct, "%") : "-"})<br>廣度 ${fmtNum(row.breadth_ma20_pct)}% · 外投 ${fmtSigned(row.s10_billion, "億")}</small>`
+          : `<strong>進 ${escapeHtml(row.entry_date)} @ ${fmtNum(row.entry_price)}</strong><small>${row.status === "持有中" ? "現" : "出"} ${escapeHtml(row.exit_date)} @ ${fmtNum(row.exit_price)}（${fmtNum(row.holding_days)}天）</small>`;
+        const retVal = isSkipped ? row.hypothetical_ret_pct : row.return_pct;
+        const retCls = retVal == null ? "" : (Number(retVal) >= 0 ? "status-good" : "status-bad");
+        const outcomeCol = isSkipped
+          ? `<div class="${retCls}"><strong>${retVal != null ? `事後若進：${fmtSigned(retVal, "%")}` : "待開盤"}</strong></div><small>${escapeHtml(row.skip_reason || "-")}</small>`
+          : `<strong class="${retCls}">${retVal != null ? fmtSigned(retVal, "%") : "-"}</strong><small>${escapeHtml(row.exit_reason || "-")}${row.position_scale === 0.5 ? " · 半倉" : ""}</small>`;
+        return `
+          <tr class="clickable-item" data-kline-id="${kid}">
+            <td>
+              <strong>${escapeHtml(row.label)} ${tierHtml}${statusPill}<span class="kline-chip">📈 K線</span></strong>
+              <small>${escapeHtml(marketLabel(row.market))} · ${escapeHtml(row.engine)}</small>
+              <a class="broker-link" href="${escapeHtml(brokerHref)}" target="_blank" rel="noopener">🔍 分點</a>
+            </td>
+            <td><strong>${escapeHtml(row.signal_date)}</strong><small>${escapeHtml(metricTxt)}</small></td>
+            <td>${tradeCol}</td>
+            <td>${outcomeCol}</td>
+          </tr>`;
+      }).join("") || `<tr><td colspan="4" class="empty">此篩選條件下沒有符合的 OOS 紀錄。</td></tr>`;
+
+      document.getElementById("oosAuditCards").innerHTML = slice.map(row => {
+        const isSkipped = row.status === "有訊號未進場";
+        const kid = registerKlinePayload({ source: isSkipped ? "oosSkipped" : "oosEntered", row, trackLabel: track.short_label });
+        const brokerHref = row.broker_url || `https://www.wantgoo.com/stock/${encodeURIComponent(row.stock_no || "")}/major-investors/main-trend`;
+        const statusPill = isSkipped
+          ? `<span class="scale-badge block">${escapeHtml(row.skip_category || "未進場")}</span>`
+          : `<span class="pnl-pill ${row.status === "持有中" ? "unrealized" : "realized"}">${escapeHtml(row.status)}</span>`;
+        const retVal = isSkipped ? row.hypothetical_ret_pct : row.return_pct;
+        const retCls = retVal == null ? "" : (Number(retVal) >= 0 ? "status-good" : "status-bad");
+        const topRight = isSkipped
+          ? `${statusPill}<strong class="${retCls}">${retVal != null ? `若進 ${fmtSigned(retVal, "%")}` : "待開盤"}</strong>`
+          : `${statusPill}<strong class="${retCls}">${retVal != null ? fmtSigned(retVal, "%") : "-"}</strong><small>${escapeHtml(row.exit_reason || "")}</small>`;
+        return `
+          <div class="stock-card clickable-item" data-kline-id="${kid}">
+            <div class="stock-card-head">
+              <div>
+                <div class="stock-card-title">${escapeHtml(row.label)} ${row.tier_label ? `<span class="tier-badge ${row.tier === "S" ? "tier-s" : "tier-a"}">${escapeHtml(row.tier_label)}</span>` : ""}</div>
+                <small>${escapeHtml(marketLabel(row.market))} · 訊號日 ${escapeHtml(row.signal_date)} · ${escapeHtml(row.engine)}</small>
+              </div>
+              <div style="text-align:right">${topRight}</div>
+            </div>
+            <div class="stock-card-grid">
+              ${isSkipped
+                ? `<div class="stock-card-kv"><span>訊號收盤 / 次日開盤</span><strong>${fmtNum(row.signal_close)} / ${fmtNum(row.next_open)} (${row.next_gap_pct != null ? fmtSigned(row.next_gap_pct, "%") : "-"})</strong></div>
+                   <div class="stock-card-kv"><span>廣度 / 10日外投</span><strong>${fmtNum(row.breadth_ma20_pct)}% / ${fmtSigned(row.s10_billion, "億")}</strong></div>`
+                : `<div class="stock-card-kv"><span>進場日 / 價</span><strong>${escapeHtml(row.entry_date)} @ ${fmtNum(row.entry_price)}</strong></div>
+                   <div class="stock-card-kv"><span>${row.status === "持有中" ? "最新估值" : "出場日 / 價"}</span><strong>${escapeHtml(row.exit_date)} @ ${fmtNum(row.exit_price)}</strong></div>`}
+              <div class="stock-card-kv"><span>法人 / 當沖比</span><strong>${fmtSigned(row.inst_net_lots, "張")} / ${fmtNum(row.daytrade_pct)}%</strong></div>
+              <div class="stock-card-kv"><span>${row.ret_5d_pct != null ? "5日急殺 / 季乖離" : "RS / 季乖離"}</span><strong>${row.ret_5d_pct != null ? `${fmtSigned(row.ret_5d_pct, "%")} / ${fmtSigned(row.ext60_pct, "%")}` : `RS ${fmtNum(row.rs_pct)} / ${fmtSigned(row.ext60_pct, "%")}`}</strong></div>
+            </div>
+            ${isSkipped ? `<div style="font-size:12px;color:var(--red);font-weight:700;">⛔ ${escapeHtml(row.skip_reason || "-")}</div>` : ""}
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <a class="broker-link" href="${escapeHtml(brokerHref)}" target="_blank" rel="noopener">🔍 查券商分點</a>
+              <span class="kline-chip">📈 點擊看K線${isSkipped ? "與攔截位置" : "與進出點"}</span>
+            </div>
+          </div>`;
+      }).join("") || `<div class="empty">此篩選條件下沒有符合的 OOS 紀錄。</div>`;
+
+      const pagerEl = document.getElementById("oosAuditPager");
+      if (pagerEl) pagerEl.innerHTML = renderPagerHtml("oosAudit", pageInfo, "oosAuditSection");
+    }
+
     function renderHeroSummary(tracking) {
       const r = tracking.market_regime || {};
       const er = tracking.regime_engine_radar || {};
@@ -1927,6 +2179,26 @@
       document.getElementById("heroHoldingCount").textContent = `${fmtNum(holdingCount)} 檔`;
       document.getElementById("heroRealizedMeta").textContent = `持有中 ${holdingCount} / 已實現 ${exitedCount}`;
     }
+
+    ["oosSearch", "oosStatusFilter", "oosSkipFilter", "oosSort"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        const onChange = () => {
+          pagerState.oosAudit = 1;
+          renderOosAuditSection();
+        };
+        el.addEventListener("input", onChange);
+        el.addEventListener("change", onChange);
+      }
+    });
+    document.getElementById("oosClearFilter")?.addEventListener("click", () => {
+      document.getElementById("oosSearch").value = "";
+      document.getElementById("oosStatusFilter").value = "ALL";
+      document.getElementById("oosSkipFilter").value = "ALL";
+      document.getElementById("oosSort").value = "DATE_DESC";
+      pagerState.oosAudit = 1;
+      renderOosAuditSection();
+    });
 
     ["forwardSearch", "forwardStatusFilter", "forwardTypeFilter", "forwardSort"].forEach(id => {
       const el = document.getElementById(id);
@@ -2090,7 +2362,7 @@
         r => String(r.stock_no) === code && (!mkt || String(r.market || "").toUpperCase() === mkt)
       );
 
-      if (payload.source === "forward" || payload.source === "unresolved" || payload.source === "p3bRecent") {
+      if (payload.source === "forward" || payload.source === "unresolved" || payload.source === "p3bRecent" || payload.source === "oosEntered") {
         const srcList = payload.source === "forward"
           ? allForward
           : (payload.source === "unresolved" ? allUnresolved : [row]);
@@ -2101,10 +2373,12 @@
           if (isMatch) activeTradeIdx = idx;
           const st = payload.source === "forward"
             ? statusLabel(tr.status)
-            : (payload.source === "p3bRecent" ? (tr.status || "持有中") : (tr.unresolved ? "持有中" : "已出場"));
+            : ((payload.source === "p3bRecent" || payload.source === "oosEntered") ? (tr.status === "已平倉" ? "已出場" : (tr.status || "持有中")) : (tr.unresolved ? "持有中" : "已出場"));
           const unitTag = payload.source === "p3bRecent"
             ? "P3b 急殺承接"
-            : (tr.unit_type === "addon" ? `加碼#${tr.addon_number || 1}` : "母單");
+            : (payload.source === "oosEntered"
+              ? `${payload.trackLabel || "OOS測項"} · ${tr.engine || ""}`
+              : (tr.unit_type === "addon" ? `加碼#${tr.addon_number || 1}` : "母單"));
           const latestRow = rows[rows.length - 1];
           const entryPx = Number(tr.entry_price);
           const exitPx = Number(tr.exit_price);
@@ -2127,21 +2401,41 @@
           };
           tradeList.push(tObj);
         });
-        if (payload.source === "p3bRecent") {
+        if (payload.source === "p3bRecent" || payload.source === "oosEntered") {
           if (Number.isFinite(Number(row.init_stop_price)) && Number(row.init_stop_price) > 0) {
             hlines.push({ price: Number(row.init_stop_price), label: `止損 ${fmtPrice(row.init_stop_price)}`, color: "#d92d43", dash: [5, 4] });
           }
           if (Number.isFinite(Number(row.take_profit_price)) && Number(row.take_profit_price) > 0) {
             hlines.push({ price: Number(row.take_profit_price), label: `+12%停利 ${fmtPrice(row.take_profit_price)}`, color: "#0f8a62", dash: [5, 4] });
           }
+          if (Number.isFinite(Number(row.pyramid_trigger_price)) && Number(row.pyramid_trigger_price) > 0) {
+            hlines.push({ price: Number(row.pyramid_trigger_price), label: `+12%加碼 ${fmtPrice(row.pyramid_trigger_price)}`, color: "#7c3aed", dash: [5, 4] });
+          }
         }
       } else {
-        // 四核雷達 / P3b 今日候選 / MWP-C 雷達 / 差異稽核卡片
+        // 四核雷達 / P3b 今日候選 / OOS未進場訊號 / MWP-C 雷達 / 差異稽核卡片
         const sigDate = row.date || row.signal_date || cachedTracking?.as_of_daily_signal_date || rows[rows.length - 1]?.date;
         const sigIdx = klineDateIndex(rows, sigDate);
-        const sigPx = Number.isFinite(Number(row.close)) ? Number(row.close) : (sigIdx >= 0 ? rows[sigIdx].close : null);
+        const sigPx = Number.isFinite(Number(row.close ?? row.signal_close)) ? Number(row.close ?? row.signal_close) : (sigIdx >= 0 ? rows[sigIdx].close : null);
         if (sigDate && sigPx != null) {
-          markers.push({ date: sigDate, price: sigPx, type: "signal", label: "訊號日", highlight: true, tradeIdx: -1 });
+          markers.push({
+            date: sigDate,
+            price: sigPx,
+            type: "signal",
+            label: payload.source === "oosSkipped" ? `訊號(${row.skip_category || "未進場"})` : "訊號日",
+            highlight: true,
+            tradeIdx: -1,
+          });
+        }
+        if (payload.source === "oosSkipped" && row.hypothetical_exit_date && Number.isFinite(Number(row.hypothetical_exit_price))) {
+          markers.push({
+            date: row.hypothetical_exit_date,
+            price: Number(row.hypothetical_exit_price),
+            type: "hold",
+            label: `若進場→${row.hypothetical_ret_pct != null ? fmtSigned(row.hypothetical_ret_pct, "%") : ""}`,
+            highlight: false,
+            tradeIdx: -1,
+          });
         }
         if (Number.isFinite(Number(row.init_stop_price)) && Number(row.init_stop_price) > 0) {
           hlines.push({ price: Number(row.init_stop_price), label: `止損 ${fmtPrice(row.init_stop_price)}`, color: "#d92d43", dash: [5, 4] });
@@ -2178,7 +2472,7 @@
 
       // 依 tradeList 產生進出場與訊號標記
       tradeList.forEach((tr, idx) => {
-        const hi = idx === activeTradeIdx && (payload.source === "forward" || payload.source === "unresolved" || payload.source === "p3bRecent");
+        const hi = idx === activeTradeIdx && (payload.source === "forward" || payload.source === "unresolved" || payload.source === "p3bRecent" || payload.source === "oosEntered");
         const prefix = tradeList.length > 1 ? `#${idx + 1} ` : "";
         if (tr.signalDate) {
           const sIdx = klineDateIndex(rows, tr.signalDate);
@@ -2247,7 +2541,7 @@
       const pills = [];
       const tr = klineState.tradeList[klineState.activeTradeIdx];
 
-      if ((source === "forward" || source === "unresolved" || source === "p3bRecent") && tr) {
+      if ((source === "forward" || source === "unresolved" || source === "p3bRecent" || source === "oosEntered") && tr) {
         if (tr.signalDate) pills.push(`<span class="kline-pill sig">◆ 訊號日 ${escapeHtml(tr.signalDate)}</span>`);
         if (tr.entryDate && tr.entryPrice != null && !tr.isFailed) {
           pills.push(`<span class="kline-pill entry">▲ 進場 ${escapeHtml(tr.entryDate)} @ ${fmtPrice(tr.entryPrice)}</span>`);
@@ -2263,12 +2557,19 @@
         }
         if (tr.exitReason) pills.push(`<span class="kline-pill">${escapeHtml(tr.exitReason)}</span>`);
       } else {
-        if (row.date || row.signal_date) pills.push(`<span class="kline-pill sig">◆ 訊號日 ${escapeHtml(row.date || row.signal_date)} · 收 ${fmtPrice(row.close)}</span>`);
+        if (row.date || row.signal_date) pills.push(`<span class="kline-pill sig">◆ 訊號日 ${escapeHtml(row.date || row.signal_date)} · 收 ${fmtPrice(row.close ?? row.signal_close)}</span>`);
         if (row.entry_zone) pills.push(`<span class="kline-pill entry">限開盤 ${escapeHtml(row.entry_zone)}</span>`);
         if (row.entry_limit_price != null) pills.push(`<span class="kline-pill entry">折價進場上限 ${fmtPrice(row.entry_limit_price)}</span>`);
         if (row.init_stop_price != null) pills.push(`<span class="kline-pill exit">止損 ${fmtPrice(row.init_stop_price)}</span>`);
         if (row.take_profit_price != null) pills.push(`<span class="kline-pill entry">+12%停利 ${fmtPrice(row.take_profit_price)}</span>`);
         if (row.pyramid_trigger_price != null) pills.push(`<span class="kline-pill">+12%加碼 ${fmtPrice(row.pyramid_trigger_price)}</span>`);
+        if (source === "oosSkipped") {
+          pills.push(`<span class="kline-pill exit">⛔ ${escapeHtml(row.skip_category || "未進場")}：${escapeHtml(row.skip_reason || "")}</span>`);
+          if (row.hypothetical_ret_pct != null) {
+            const cls = Number(row.hypothetical_ret_pct) >= 0 ? "entry" : "exit";
+            pills.push(`<span class="kline-pill ${cls}">事後若進場 ${fmtSigned(row.hypothetical_ret_pct, "%")}（${escapeHtml(row.hypothetical_exit_date || "-")} ${escapeHtml(row.hypothetical_exit_reason || "")}）</span>`);
+          }
+        }
         if (Array.isArray(row.reasons) && row.reasons.length) {
           pills.push(`<span class="kline-pill exit">略掉原因：${escapeHtml(row.reasons.join("；"))}</span>`);
         }
@@ -2277,7 +2578,7 @@
 
       if (klineState.tradeList.length > 0) {
         boxEl.innerHTML = klineState.tradeList.map((t, idx) => {
-          const active = idx === klineState.activeTradeIdx && (source === "forward" || source === "unresolved");
+          const active = idx === klineState.activeTradeIdx && (source === "forward" || source === "unresolved" || source === "p3bRecent" || source === "oosEntered");
           const retStr = t.retPct != null ? fmtSigned(t.retPct, "%") : "-";
           const retCls = t.retPct == null ? "" : (t.retPct >= 0 ? "status-good" : "status-bad");
           return `
@@ -2559,11 +2860,13 @@
       const code = String(row.stock_no || "");
       const title = row.label || `${code} ${row.stock_name || ""}`.trim() || "個股 K 線";
       const srcLabel = ({
-        forward: "正式追蹤",
+        forward: "舊版 MWP-C 正式追蹤",
         unresolved: "歷史未出場續算",
         engine: "純做多四核雷達",
         p3bToday: "P3b 急殺承接（今日候選）",
         p3bRecent: "P3b 急殺承接（近20日追蹤）",
+        oosEntered: `${payload.trackLabel || "OOS測項"}（已進場追蹤）`,
+        oosSkipped: `${payload.trackLabel || "OOS測項"}（有訊號未進場）`,
         mwpRadar: "MWP-C Pullback 雷達",
         diff: "3.0 vs 3.1 差異稽核",
       })[payload.source] || "個股";
@@ -2747,6 +3050,16 @@
         renderUnresolved(tracking.historical_unresolved_units || []);
         renderRegimeAndEngines(tracking.market_regime || null, tracking.regime_engine_radar || null);
         renderRadar(tracking.daily_pullback_radar_candidates || [], tracking.as_of_daily_signal_date, tracking.daily_mwp_c_radar || null);
+
+        try {
+          const oosRes = await fetch(`${OOS_AUDIT_URL}?t=${Date.now()}`, { cache: "no-store" });
+          if (oosRes.ok) {
+            cachedOosAudit = await oosRes.json();
+            renderOosAuditSection();
+          }
+        } catch (_e) {
+          // OOS 歷史追蹤檔為選配，讀取失敗不影響主看板
+        }
 
         const nowStr = new Date().toLocaleTimeString("zh-TW", { hour12: false });
         if (syncPill) {
