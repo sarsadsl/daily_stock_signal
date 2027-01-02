@@ -545,6 +545,16 @@ def build_regime_engine_radar(
     rebreakout_candidates: list[dict[str, Any]] = []
     squeeze_candidates: list[dict[str, Any]] = []
 
+    # 3.1 乾淨對齊版候選（修復 Q3 首破20高 + RB25 量縮濾網 + Q7 破5日最高 + 嚴格60日天量）
+    clean_stage2_candidates: list[dict[str, Any]] = []
+    clean_rebreakout_candidates: list[dict[str, Any]] = []
+    clean_squeeze_candidates: list[dict[str, Any]] = []
+
+    # 逐檔紀錄兩版差異診斷資料（用於產出「誰被略掉 / 新增 / 改分級」與精確原因）
+    v30_record_map: dict[tuple[str, str, str], dict[str, Any]] = {}
+    v31_record_map: dict[tuple[str, str, str], dict[str, Any]] = {}
+    diag_by_stock: dict[tuple[str, str], dict[str, Any]] = {}
+
     for key, (rows, indicators, dates) in series.items():
         market, stock_no = key
         idx = dates.get(target_date)
@@ -580,8 +590,10 @@ def build_regime_engine_radar(
             continue
         vol_ratio = bar.volume / avg_vol20
         vma5_ratio = avg_vol5 / avg_vol20
+        ext60 = bar.close / float(ma60) - 1.0
         max_vol60 = max(r.volume for r in rows[idx - 60 : idx])
-        is_60d_blowoff = (bar.volume >= max_vol60 * 1.15) and (vol_ratio >= 4.5)
+        is_60d_blowoff_v30 = (bar.volume >= max_vol60 * 1.15) and (vol_ratio >= 4.5)
+        is_60d_blowoff_strict = bar.volume > max_vol60
 
         atr14 = _compute_atr14_at(rows, idx)
         init_stop_dist = min(bar.close * 0.085, max(bar.close * 0.045, atr14 * 2.4))
@@ -621,6 +633,8 @@ def build_regime_engine_radar(
                 "turnover_m": round(turnover_m, 1),
                 "rs_pct": rs_pct,
                 "volume_ratio": round(vol_ratio, 2),
+                "vma5_ratio": round(vma5_ratio, 2),
+                "ext60_pct": round(ext60 * 100.0, 1),
                 "atr14": round(atr14, 2),
                 "init_stop_price": init_stop_price,
                 "init_stop_pct": init_stop_pct,
@@ -636,44 +650,121 @@ def build_regime_engine_radar(
         prev_day_120_hi = max(r.close for r in rows[idx - 121 : idx - 1])
         is_120_first = (bar.close > prev_120_hi) and (rows[idx - 1].close <= prev_day_120_hi)
 
-        # 1. Stage-2 120日大起漲（S級精銳 / A級擴量）
-        if is_120_first and (bar.close / float(ma60) - 1.0) <= 0.30 and not is_60d_blowoff and inst_ok:
-            is_s = (
-                rs_pct >= 82.0
-                and turnover_m >= 100.0
-                and bar.volume >= 800_000
-                and clv >= 0.72
-                and day_ret >= 0.030
-                and vol_ratio >= 1.5
-                and vma5_ratio >= 0.90
-                and (not has_today_chips or dtr <= 50.0)
-            )
-            is_a = (
-                rs_pct >= 80.0
-                and turnover_m >= 80.0
-                and clv >= 0.70
-                and day_ret >= 0.030
-                and vol_ratio >= 1.4
-                and vma5_ratio >= 0.85
-                and (not has_today_chips or dtr <= 52.0)
-            )
-            if is_s or is_a:
-                tier = "S" if is_s else "A"
-                max_gap = 1.5 if is_s else 2.0
-                stage2_candidates.append(_base_item(
-                    tier,
-                    "STAGE2_120",
-                    max_gap,
-                    {
-                        "entry_hint": (
-                            f"限開盤≤+{max_gap}%｜止損 {init_stop_price} (-{init_stop_pct}%)｜"
-                            f"+10%保本與3.8×ATR吊燈｜達 {pyramid_trigger_price} (+12%) 零風險加碼1單位"
-                        ),
-                    },
-                ))
+        prev_5_close_hi = max(r.close for r in rows[idx - 5 : idx])
+        prev_5_high_hi = max(r.high for r in rows[idx - 5 : idx])
+        prev_20_hi = max(r.close for r in rows[idx - 20 : idx])
+        prev_day_20_hi = max(r.close for r in rows[idx - 21 : idx - 1])
+        is_20_first = (bar.close > prev_20_hi) and (rows[idx - 1].close <= prev_day_20_hi)
 
-        # 2. RB25 高檔回測守季線再突破（S級精銳 / A級擴量）
-        if not is_120_first and (bar.close / float(ma60) - 1.0) <= 0.35 and not is_60d_blowoff and inst_ok:
+        diag_by_stock[key] = {
+            "close": round(bar.close, 2),
+            "prev_close": round(rows[idx - 1].close, 2),
+            "vol": int(bar.volume),
+            "max_vol60": int(max_vol60),
+            "is_60d_blowoff_strict": is_60d_blowoff_strict,
+            "is_60d_blowoff_v30": is_60d_blowoff_v30,
+            "vma5_ratio": round(vma5_ratio, 2),
+            "vol_ratio": round(vol_ratio, 2),
+            "clv": round(clv, 2),
+            "turnover_m": round(turnover_m, 1),
+            "rs_pct": rs_pct,
+            "day_ret_pct": round(day_ret * 100.0, 2),
+            "ext60_pct": round(ext60 * 100.0, 1),
+            "dtr": round(dtr, 1),
+            "prev_5_close_hi": round(prev_5_close_hi, 2),
+            "prev_5_high_hi": round(prev_5_high_hi, 2),
+            "prev_20_hi": round(prev_20_hi, 2),
+            "prev_day_20_hi": round(prev_day_20_hi, 2),
+            "is_20_first": is_20_first,
+            "short_1d": int(chips["short_1d_chg"] or 0) if has_today_chips else 0,
+            "short_5d": int(chips["short_5d_chg"] or 0) if has_today_chips else 0,
+            "short_5d_g": float(chips["short_5d_growth_pct"] or 0.0) if has_today_chips else 0.0,
+        }
+
+        # ------------------------------------------------------------------
+        # 1. Stage-2 120日大起漲（3.0 現行原版 vs 3.1 乾淨對齊版）
+        # ------------------------------------------------------------------
+        if is_120_first and ext60 <= 0.30 and inst_ok:
+            # 3.0 現行原版
+            if not is_60d_blowoff_v30:
+                is_s_30 = (
+                    rs_pct >= 82.0
+                    and turnover_m >= 100.0
+                    and bar.volume >= 800_000
+                    and clv >= 0.72
+                    and day_ret >= 0.030
+                    and vol_ratio >= 1.5
+                    and vma5_ratio >= 0.90
+                    and (not has_today_chips or dtr <= 50.0)
+                )
+                is_a_30 = (
+                    rs_pct >= 80.0
+                    and turnover_m >= 80.0
+                    and clv >= 0.70
+                    and day_ret >= 0.030
+                    and vol_ratio >= 1.4
+                    and vma5_ratio >= 0.85
+                    and (not has_today_chips or dtr <= 52.0)
+                )
+                if is_s_30 or is_a_30:
+                    tier = "S" if is_s_30 else "A"
+                    max_gap = 1.5 if is_s_30 else 2.0
+                    item_30 = _base_item(
+                        tier,
+                        "STAGE2_120",
+                        max_gap,
+                        {
+                            "entry_hint": (
+                                f"限開盤≤+{max_gap}%｜止損 {init_stop_price} (-{init_stop_pct}%)｜"
+                                f"+10%保本與3.8×ATR吊燈｜達 {pyramid_trigger_price} (+12%) 零風險加碼1單位"
+                            ),
+                        },
+                    )
+                    stage2_candidates.append(item_30)
+                    v30_record_map[(market, stock_no, "STAGE2_120")] = item_30
+
+            # 3.1 乾淨對齊版（嚴格60日天量；S級對齊 Archive U5：vol>=500k、量比>=1.4）
+            if not is_60d_blowoff_strict:
+                is_s_31 = (
+                    rs_pct >= 82.0
+                    and turnover_m >= 100.0
+                    and bar.volume >= 500_000
+                    and clv >= 0.72
+                    and day_ret >= 0.030
+                    and vol_ratio >= 1.4
+                    and vma5_ratio >= 0.90
+                    and (not has_today_chips or dtr <= 50.0)
+                )
+                is_a_31 = (
+                    rs_pct >= 80.0
+                    and turnover_m >= 80.0
+                    and clv >= 0.70
+                    and day_ret >= 0.030
+                    and vol_ratio >= 1.4
+                    and vma5_ratio >= 0.85
+                    and (not has_today_chips or dtr <= 52.0)
+                )
+                if is_s_31 or is_a_31:
+                    tier = "S" if is_s_31 else "A"
+                    max_gap = 1.5 if is_s_31 else 2.0
+                    item_31 = _base_item(
+                        tier,
+                        "STAGE2_120",
+                        max_gap,
+                        {
+                            "entry_hint": (
+                                f"限開盤≤+{max_gap}%｜止損 {init_stop_price} (-{init_stop_pct}%)｜"
+                                f"+10%保本與3.8×ATR吊燈｜達 {pyramid_trigger_price} (+12%) 零風險加碼1單位（需母單持有中）"
+                            ),
+                        },
+                    )
+                    clean_stage2_candidates.append(item_31)
+                    v31_record_map[(market, stock_no, "STAGE2_120")] = item_31
+
+        # ------------------------------------------------------------------
+        # 2. RB25 高檔回測守季線再突破（3.0 現行原版 vs 3.1 乾淨對齊版）
+        # ------------------------------------------------------------------
+        if not is_120_first and ext60 <= 0.35 and inst_ok:
             prev_25_hi = max(r.close for r in rows[idx - 25 : idx])
             prev_day_25_hi = max(r.close for r in rows[idx - 26 : idx - 1])
             if bar.close > prev_25_hi and rows[idx - 1].close <= prev_day_25_hi:
@@ -682,43 +773,87 @@ def build_regime_engine_radar(
                 pb_low = min(r.low for r in rows[peak_idx + 1 : idx])
                 pullback_pct = ((peak_hi - pb_low) / peak_hi) * 100.0 if peak_hi > 0 else 0.0
                 if 5.0 <= pullback_pct <= 22.0 and pb_low >= float(ma60) * 0.97:
-                    is_s = (
-                        rs_pct >= 82.0
-                        and turnover_m >= 100.0
-                        and bar.volume >= 800_000
-                        and clv >= 0.72
-                        and day_ret >= 0.030
-                        and vol_ratio >= 1.4
-                        and (not has_today_chips or dtr <= 50.0)
-                    )
-                    is_a = (
-                        rs_pct >= 80.0
-                        and turnover_m >= 80.0
-                        and clv >= 0.70
-                        and day_ret >= 0.028
-                        and vol_ratio >= 1.3
-                        and (not has_today_chips or dtr <= 52.0)
-                    )
-                    if is_s or is_a:
-                        tier = "S" if is_s else "A"
-                        max_gap = 1.5 if is_s else 2.0
-                        rebreakout_candidates.append(_base_item(
-                            tier,
-                            "RB25",
-                            max_gap,
-                            {
-                                "pullback_pct": round(pullback_pct, 1),
-                                "entry_hint": (
-                                    f"回測-{round(pullback_pct, 1)}%守季線再破25日高｜限開盤≤+{max_gap}%｜"
-                                    f"止損 {init_stop_price}｜達 {pyramid_trigger_price} (+12%) 加碼"
-                                ),
-                            },
-                        ))
+                    # 3.0 現行原版（無 vma5_ratio 量縮濾網、放寬 60 天量）
+                    if not is_60d_blowoff_v30:
+                        is_s_30 = (
+                            rs_pct >= 82.0
+                            and turnover_m >= 100.0
+                            and bar.volume >= 800_000
+                            and clv >= 0.72
+                            and day_ret >= 0.030
+                            and vol_ratio >= 1.4
+                            and (not has_today_chips or dtr <= 50.0)
+                        )
+                        is_a_30 = (
+                            rs_pct >= 80.0
+                            and turnover_m >= 80.0
+                            and clv >= 0.70
+                            and day_ret >= 0.028
+                            and vol_ratio >= 1.3
+                            and (not has_today_chips or dtr <= 52.0)
+                        )
+                        if is_s_30 or is_a_30:
+                            tier = "S" if is_s_30 else "A"
+                            max_gap = 1.5 if is_s_30 else 2.0
+                            item_30 = _base_item(
+                                tier,
+                                "RB25",
+                                max_gap,
+                                {
+                                    "pullback_pct": round(pullback_pct, 1),
+                                    "entry_hint": (
+                                        f"回測-{round(pullback_pct, 1)}%守季線再破25日高｜限開盤≤+{max_gap}%｜"
+                                        f"止損 {init_stop_price}｜達 {pyramid_trigger_price} (+12%) 加碼"
+                                    ),
+                                },
+                            )
+                            rebreakout_candidates.append(item_30)
+                            v30_record_map[(market, stock_no, "RB25")] = item_30
 
-        # 3 & 4. 融券軋空點火（Q7）＋ 資減券增法人買（Q3）——純做多空頭回補噴出核心
+                    # 3.1 乾淨對齊版（補回 vma5_ratio 量縮濾網、嚴格60日天量與 Archive 100M/800k/0.72/1.4x 門檻）
+                    if not is_60d_blowoff_strict:
+                        is_s_31 = (
+                            rs_pct >= 82.0
+                            and turnover_m >= 100.0
+                            and bar.volume >= 800_000
+                            and clv >= 0.72
+                            and day_ret >= 0.030
+                            and vol_ratio >= 1.4
+                            and vma5_ratio >= 0.90
+                            and (not has_today_chips or dtr <= 50.0)
+                        )
+                        is_a_31 = (
+                            rs_pct >= 80.0
+                            and turnover_m >= 100.0
+                            and bar.volume >= 800_000
+                            and clv >= 0.72
+                            and day_ret >= 0.025
+                            and vol_ratio >= 1.4
+                            and vma5_ratio >= 0.85
+                            and (not has_today_chips or dtr <= 52.0)
+                        )
+                        if is_s_31 or is_a_31:
+                            tier = "S" if is_s_31 else "A"
+                            max_gap = 1.5 if is_s_31 else 2.0
+                            item_31 = _base_item(
+                                tier,
+                                "RB25",
+                                max_gap,
+                                {
+                                    "pullback_pct": round(pullback_pct, 1),
+                                    "entry_hint": (
+                                        f"回測-{round(pullback_pct, 1)}%守季線再破25日高（VMA5/20 {round(vma5_ratio, 2)}）｜"
+                                        f"限開盤≤+{max_gap}%｜止損 {init_stop_price}｜達 {pyramid_trigger_price} (+12%) 加碼"
+                                    ),
+                                },
+                            )
+                            clean_rebreakout_candidates.append(item_31)
+                            v31_record_map[(market, stock_no, "RB25")] = item_31
+
+        # ------------------------------------------------------------------
+        # 3 & 4. 融券軋空點火（Q7）＋ 資減券增法人買（Q3）（3.0 原版 vs 3.1 乾淨版）
+        # ------------------------------------------------------------------
         if has_today_chips and day_ret >= 0.025 and dtr <= 55.0:
-            prev_5_hi = max(r.close for r in rows[idx - 5 : idx])
-            prev_20_hi = max(r.close for r in rows[idx - 20 : idx])
             short_ratio = float(chips["short_ratio_pct"] or 0.0)
             short_5d = int(chips["short_5d_chg"] or 0)
             short_1d = int(chips["short_1d_chg"] or 0)
@@ -727,21 +862,22 @@ def build_regime_engine_radar(
             inst_1d = float(chips["inst_net_lots"] or 0.0)
             short_5d_g = float(chips["short_5d_growth_pct"] or 0.0)
 
-            q7_s = (
-                bar.close > prev_5_hi
+            # 3.0 現行原版（Q7 破5日收盤；Q3 無首破20高、100/200門檻）
+            q7_s_30 = (
+                bar.close > prev_5_close_hi
                 and vol_ratio >= 1.25
                 and inst_5d > 0.0
                 and short_ratio >= 12.0
                 and short_5d >= 150
             )
-            q7_a = (
-                bar.close > prev_5_hi
+            q7_a_30 = (
+                bar.close > prev_5_close_hi
                 and vol_ratio >= 1.25
                 and inst_5d > 0.0
                 and short_ratio >= 8.0
                 and short_5d >= 100
             )
-            q3_hit = (
+            q3_hit_30 = (
                 bar.close > prev_20_hi
                 and inst_1d > 0.0
                 and margin_5d <= 0
@@ -750,23 +886,24 @@ def build_regime_engine_radar(
                     or (short_5d >= 200 and short_5d_g >= 30.0)
                 )
             )
-            if q7_s or q7_a or q3_hit:
-                if q7_s:
+            if q7_s_30 or q7_a_30 or q3_hit_30:
+                if q7_s_30:
                     tier = "S"
                     sq_type = "🔥 Q7高券資比軋空"
-                elif q3_hit and rs_pct >= 82.0 and dtr <= 50.0:
+                elif q3_hit_30 and rs_pct >= 82.0 and dtr <= 50.0:
                     tier = "S"
                     sq_type = "🧲 Q3資減券增法人買"
-                elif q7_a:
+                elif q7_a_30:
                     tier = "A"
                     sq_type = "🔥 Q7融券軋空擴量"
                 else:
                     tier = "A"
                     sq_type = "🧲 Q3資減券增擴量"
                 max_gap = 1.5 if tier == "S" else 2.0
-                squeeze_candidates.append(_base_item(
+                eng_30 = "Q7_SQUEEZE" if (q7_s_30 or q7_a_30) else "Q3_MARGIN_SHORT"
+                item_30 = _base_item(
                     tier,
-                    "Q7_SQUEEZE" if (q7_s or q7_a) else "Q3_MARGIN_SHORT",
+                    eng_30,
                     max_gap,
                     {
                         "squeeze_type": sq_type,
@@ -775,12 +912,71 @@ def build_regime_engine_radar(
                             f"限開盤≤+{max_gap}%｜止損 {init_stop_price}｜達 {pyramid_trigger_price} (+12%) 加碼"
                         ),
                     },
-                ))
+                )
+                squeeze_candidates.append(item_30)
+                v30_record_map[(market, stock_no, eng_30)] = item_30
+
+            # 3.1 乾淨對齊版（Q7 破5日最高價；Q3 補回首破20日收盤高 + Archive 80/150門檻 + ext60<=38%）
+            if ext60 <= 0.38:
+                q7_s_31 = (
+                    bar.close > prev_5_high_hi
+                    and vol_ratio >= 1.25
+                    and inst_5d > 0.0
+                    and short_ratio >= 12.0
+                    and short_5d >= 150
+                )
+                q7_a_31 = (
+                    bar.close > prev_5_high_hi
+                    and vol_ratio >= 1.25
+                    and inst_5d > 0.0
+                    and short_ratio >= 8.0
+                    and short_5d >= 100
+                )
+                q3_hit_31 = (
+                    is_20_first
+                    and inst_1d > 0.0
+                    and margin_5d <= 0
+                    and (
+                        (short_1d >= 80 and (short_1d * 1000.0 / bar.volume) >= 0.012)
+                        or (short_5d >= 150 and short_5d_g >= 25.0)
+                    )
+                )
+                if q7_s_31 or q7_a_31 or q3_hit_31:
+                    if q7_s_31:
+                        tier = "S"
+                        sq_type = "🔥 Q7高券資比軋空"
+                        eng_31 = "Q7_SQUEEZE"
+                    elif q3_hit_31:
+                        tier = "S"
+                        sq_type = "🧲 Q3首破20高資減券增"
+                        eng_31 = "Q3_MARGIN_SHORT"
+                    else:
+                        tier = "A"
+                        sq_type = "🔥 Q7融券軋空擴量"
+                        eng_31 = "Q7_SQUEEZE"
+                    max_gap = 1.5 if tier == "S" else 2.0
+                    item_31 = _base_item(
+                        tier,
+                        eng_31,
+                        max_gap,
+                        {
+                            "squeeze_type": sq_type,
+                            "entry_hint": (
+                                f"{sq_type}（券資比 {short_ratio}% · 5日券+{short_5d}張）｜"
+                                f"限開盤≤+{max_gap}%｜止損 {init_stop_price}｜達 {pyramid_trigger_price} (+12%) 加碼"
+                            ),
+                        },
+                    )
+                    clean_squeeze_candidates.append(item_31)
+                    v31_record_map[(market, stock_no, eng_31)] = item_31
 
     sort_key = lambda item: (1 if item["tier"] == "S" else 0, item["rs_pct"], item["turnover_m"])
     stage2_candidates.sort(key=sort_key, reverse=True)
     rebreakout_candidates.sort(key=sort_key, reverse=True)
     squeeze_candidates.sort(key=sort_key, reverse=True)
+    clean_stage2_candidates.sort(key=sort_key, reverse=True)
+    clean_rebreakout_candidates.sort(key=sort_key, reverse=True)
+    clean_squeeze_candidates.sort(key=sort_key, reverse=True)
 
     macro_bull = bool(
         regime.get("close") is not None
@@ -806,9 +1002,241 @@ def build_regime_engine_radar(
         flow_txt = f"10日外投 {flow_10d:+.1f} 億" if flow_avail and flow_10d is not None else "純技術模式"
         rec_msg = f"💎 純做多四核開火（{flow_txt} · 廣度 {breadth_ma20_pct}%）：S級精銳 PF 2.60 ＋ A級擴量拚總利"
 
+    # 3.1 乾淨版 A2（廣度 >= 58% 禁新倉）與 A4（廣度 >= 58% 降半倉不加碼）狀態與操作提示
+    if not macro_bull:
+        rec_msg_a2 = f"🛡️ 空頭防禦中（0050 空頭，廣度 {breadth_ma20_pct}%）：A2 乾淨版維持現金防禦，下方僅供觀察"
+        rec_msg_a4 = f"🛡️ 空頭防禦中（0050 空頭，廣度 {breadth_ma20_pct}%）：A4 乾淨版維持現金防禦，下方僅供觀察"
+    elif flow_avail and not chip_gate_a:
+        rec_msg_a2 = f"🛡️ 外投撤退警戒（10日外投 {flow_10d:+.1f} 億 ≤ -800億）：A2 乾淨版暫緩開新倉"
+        rec_msg_a4 = f"🛡️ 外投撤退警戒（10日外投 {flow_10d:+.1f} 億 ≤ -800億）：A4 乾淨版暫緩開新倉"
+    elif breadth_overheat:
+        rec_msg_a2 = f"⏸️ 廣度過熱禁新倉（MA20% {breadth_ma20_pct}% ≥ 58%）：A2 乾淨版暫停開新倉（3Y S級 PF 3.11 / OOS 6.33），下方標的僅供對照觀察"
+        rec_msg_a4 = f"⚖️ 廣度過熱降半倉（MA20% {breadth_ma20_pct}% ≥ 58%）：A4 乾淨版單筆降為 0.5 單位且禁止 +12% 加碼（3Y S級 MDD -9.8% / P/DD 6.30）"
+    elif flow_avail and not chip_gate_s:
+        rec_msg_a2 = f"🚀 A級謹慎擴量（10日外投 {flow_10d:+.1f} 億，廣度 {breadth_ma20_pct}% < 58%）：S級籌碼閘門關閉，僅開放 A 級乾淨版"
+        rec_msg_a4 = f"🚀 A級謹慎擴量（10日外投 {flow_10d:+.1f} 億，廣度 {breadth_ma20_pct}% < 58%）：S級籌碼閘門關閉，僅開放 A 級乾淨版"
+    else:
+        flow_txt = f"10日外投 {flow_10d:+.1f} 億" if flow_avail and flow_10d is not None else "純技術模式"
+        rec_msg_a2 = f"💎 四核 3.1 乾淨版開火（{flow_txt} · 廣度 {breadth_ma20_pct}% < 58%）：S級 PF 3.11 / OOS 6.33 · A級 MDD -11.9%"
+        rec_msg_a4 = f"💎 四核 3.1 乾淨版開火（{flow_txt} · 廣度 {breadth_ma20_pct}% < 58%）：全倉運作，過熱時自動降半倉不加碼"
+
+    def _annotate_clean_items(items: list[dict[str, Any]], mode: str) -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = []
+        for row in items[:25]:
+            cloned = dict(row)
+            if mode == "a2" and breadth_overheat:
+                cloned["position_scale"] = 0.0
+                cloned["allow_pyramid"] = False
+                cloned["breadth_blocked"] = True
+                cloned["entry_hint"] = f"⏸️ 廣度過熱（{breadth_ma20_pct}%≥58%）A2 暫停開新倉（僅觀察）｜{row['entry_hint']}"
+            elif mode == "a4" and breadth_overheat:
+                cloned["position_scale"] = 0.5
+                cloned["allow_pyramid"] = False
+                cloned["breadth_blocked"] = False
+                cloned["entry_hint"] = f"⚖️ 廣度過熱（{breadth_ma20_pct}%≥58%）A4 降半倉 0.5 單位・禁加碼｜{row['entry_hint']}"
+            else:
+                cloned["position_scale"] = 1.0
+                cloned["allow_pyramid"] = True
+                cloned["breadth_blocked"] = False
+            out.append(cloned)
+        return out
+
+    # ------------------------------------------------------------------
+    # 差異稽核計算：3.0 現行原版 vs 3.1 乾淨版（逐檔標註「誰被略掉、為何略掉」）
+    # ------------------------------------------------------------------
+    def _explain_drop(mkt: str, code: str, eng: str, item_30: dict[str, Any]) -> list[str]:
+        d = diag_by_stock.get((mkt, code)) or {}
+        reasons: list[str] = []
+        if eng == "STAGE2_120":
+            if d.get("is_60d_blowoff_strict"):
+                reasons.append(f"爆 60 日天量（當日 {d['vol']//1000:,} 張 > 60 日最大 {d['max_vol60']//1000:,} 張）")
+        elif eng == "RB25":
+            if d.get("is_60d_blowoff_strict"):
+                reasons.append(f"爆 60 日天量（當日 {d['vol']//1000:,} 張 > 60 日最大 {d['max_vol60']//1000:,} 張）")
+            req_dry = 0.90 if item_30.get("tier") == "S" else 0.85
+            if float(d.get("vma5_ratio", 0.0)) < req_dry:
+                reasons.append(f"RB25 缺量縮整理（VMA5/VMA20 = {d.get('vma5_ratio')} < {req_dry}）")
+            if float(d.get("turnover_m", 0.0)) < 100.0:
+                reasons.append(f"RB25 成交額未達乾淨版門檻（{d.get('turnover_m')}M < 100M）")
+            if int(d.get("vol", 0)) < 800_000:
+                reasons.append(f"RB25 成交量未達乾淨版門檻（{int(d.get('vol', 0))//1000:,} 張 < 800 張）")
+            if float(d.get("clv", 0.0)) < 0.72:
+                reasons.append(f"RB25 收盤位置偏弱（CLV {d.get('clv')} < 0.72）")
+            if float(d.get("vol_ratio", 0.0)) < 1.4:
+                reasons.append(f"RB25 突破量能不足（量比 {d.get('vol_ratio')}x < 1.4x）")
+        elif eng == "Q7_SQUEEZE":
+            if float(d.get("close", 0.0)) <= float(d.get("prev_5_high_hi", 0.0)):
+                reasons.append(
+                    f"Q7 僅破 5 日收盤高（{d.get('prev_5_close_hi')}），未站上 5 日最高價（收 {d.get('close')} ≤ {d.get('prev_5_high_hi')}）"
+                )
+            if float(d.get("ext60_pct", 0.0)) > 38.0:
+                reasons.append(f"距季線乖離過大（ext60 {d.get('ext60_pct')}% > 38%）")
+        elif eng == "Q3_MARGIN_SHORT":
+            if not d.get("is_20_first"):
+                reasons.append(
+                    f"Q3 非首日突破 20 日高（前日收 {d.get('prev_close')} 已高於前日20日高 {d.get('prev_day_20_hi')}，屬連漲追高）"
+                )
+            if float(d.get("ext60_pct", 0.0)) > 38.0:
+                reasons.append(f"距季線乖離過大（ext60 {d.get('ext60_pct')}% > 38%）")
+        return reasons or ["未達 3.1 乾淨對齊版門檻"]
+
+    def _explain_add(mkt: str, code: str, eng: str, item_31: dict[str, Any]) -> list[str]:
+        d = diag_by_stock.get((mkt, code)) or {}
+        reasons: list[str] = []
+        if eng == "STAGE2_120":
+            if float(d.get("vol_ratio", 0.0)) < 1.5:
+                reasons.append(f"S2 乾淨版量比門檻 1.4x（本檔 {d.get('vol_ratio')}x，3.0 門檻 1.5x）")
+            if int(d.get("vol", 0)) < 800_000:
+                reasons.append(f"S2 乾淨版量能門檻 500 張（本檔 {int(d.get('vol', 0))//1000:,} 張，3.0 門檻 800 張）")
+        elif eng == "Q3_MARGIN_SHORT":
+            reasons.append(
+                f"Q3 乾淨版對齊 Archive 首破20日高＋門檻（當日券+{d.get('short_1d')}張 / 5日券+{d.get('short_5d')}張 · 增{d.get('short_5d_g')}%）"
+            )
+        elif eng == "RB25":
+            if float(d.get("day_ret_pct", 0.0)) < 2.8:
+                reasons.append(f"RB25 A級乾淨版漲幅門檻 2.5%（本檔 +{d.get('day_ret_pct')}%，3.0 門檻 2.8%）")
+        return reasons or ["符合 3.1 乾淨對齊版 Archive 基準條件"]
+
+    def _diff_entry(item: dict[str, Any], reasons: list[str], extra: dict[str, Any] | None = None) -> dict[str, Any]:
+        payload = {
+            "market": item["market"],
+            "stock_no": item["stock_no"],
+            "stock_name": item["stock_name"],
+            "label": item["label"],
+            "engine": item["engine"],
+            "tier": item["tier"],
+            "tier_label": item["tier_label"],
+            "close": item["close"],
+            "rs_pct": item["rs_pct"],
+            "volume_ratio": item["volume_ratio"],
+            "vma5_ratio": item.get("vma5_ratio"),
+            "ext60_pct": item.get("ext60_pct"),
+            "daytrade_pct": item.get("daytrade_pct"),
+            "inst_net_lots": item.get("inst_net_lots"),
+            "broker_url": item.get("broker_url"),
+            "reasons": reasons,
+        }
+        if extra:
+            payload.update(extra)
+        return payload
+
+    dropped_in_clean: list[dict[str, Any]] = []
+    added_in_clean: list[dict[str, Any]] = []
+    tier_changed: list[dict[str, Any]] = []
+    kept_both: list[dict[str, Any]] = []
+
+    all_diff_keys = sorted(set(v30_record_map.keys()) | set(v31_record_map.keys()))
+    for dkey in all_diff_keys:
+        mkt, code, eng = dkey
+        it30 = v30_record_map.get(dkey)
+        it31 = v31_record_map.get(dkey)
+        if it30 is not None and it31 is None:
+            dropped_in_clean.append(_diff_entry(it30, _explain_drop(mkt, code, eng, it30)))
+        elif it30 is None and it31 is not None:
+            added_in_clean.append(_diff_entry(it31, _explain_add(mkt, code, eng, it31)))
+        elif it30 is not None and it31 is not None:
+            if it30["tier"] != it31["tier"]:
+                ch_reason = (
+                    f"分級調整：{it30['tier']}級 → {it31['tier']}級"
+                    + ("（乾淨版符合 S 級基準）" if it31["tier"] == "S" else "（RB25/S2 未達乾淨版 S 級門檻）")
+                )
+                tier_changed.append(
+                    _diff_entry(
+                        it31,
+                        [ch_reason],
+                        {"from_tier": it30["tier"], "to_tier": it31["tier"]},
+                    )
+                )
+            else:
+                kept_both.append(_diff_entry(it31, ["3.0 與 3.1 乾淨版共同保留"]))
+
+    if breadth_overheat:
+        gate_diff_note = (
+            f"今日全市場廣度 MA20% = {breadth_ma20_pct}%（≥ 58% 過熱）："
+            f"3.0 原版僅警示；3.1 A2 會關閉總開關暫停開新倉；3.1 A4 改為降半倉（0.5單位）且禁加碼。"
+        )
+    else:
+        gate_diff_note = (
+            f"今日全市場廣度 MA20% = {breadth_ma20_pct}%（< 58% 未過熱）："
+            f"A2 與 A4 廣度開關皆放行，兩版差異僅來自個股選股修復（Q3 首破20高 / RB25 量縮 / Q7 破5日最高 / 嚴格60日天量）。"
+        )
+
+    v30_variant = {
+        "id": "v30_current",
+        "label": "四籌 3.0 現行原版",
+        "short_label": "3.0 現行原版",
+        "version": "3.0-long-only-4core-chips",
+        "summary_note": (
+            "保留原線上 3.0 規則（Q3 無首破20高、RB25 無量縮濾網、廣度≥58%僅警示）。"
+            "3Y S級 PF 2.66 (+312.5萬) / OOS PF 3.94；A級 PF 1.95 / OOS PF 2.31。"
+        ),
+        "macro_bull_gate_open": macro_bull,
+        "dual_engine_gate_open": bool(macro_bull and chip_gate_a and not breadth_overheat),
+        "s_tier_gate_open": bool(macro_bull and chip_gate_s),
+        "a_tier_gate_open": bool(macro_bull and chip_gate_a),
+        "breadth_action": "WARN_ONLY",
+        "position_scale": 1.0,
+        "recommended_engine": rec_msg,
+        "stage2_breakout_candidates": stage2_candidates[:25],
+        "rebreakout_candidates": rebreakout_candidates[:25],
+        "squeeze_candidates": squeeze_candidates[:25],
+        "total_candidates": len(stage2_candidates[:25]) + len(rebreakout_candidates[:25]) + len(squeeze_candidates[:25]),
+    }
+
+    a2_s2 = _annotate_clean_items(clean_stage2_candidates, "a2")
+    a2_rb = _annotate_clean_items(clean_rebreakout_candidates, "a2")
+    a2_sq = _annotate_clean_items(clean_squeeze_candidates, "a2")
+    v31_clean_a2_variant = {
+        "id": "v31_clean_a2",
+        "label": "四籌 3.1 乾淨版＋廣度禁新倉（A2）",
+        "short_label": "3.1 乾淨版 (A2禁新倉)",
+        "version": "3.1-clean-breadth-block-a2",
+        "summary_note": (
+            "修復 Q3 首破20日高 + RB25 量縮濾網 + Q7 破5日最高 + 嚴格60日天量 + 廣度≥58%禁新倉。"
+            "3Y S級 PF 3.11 (+291.1萬) / OOS PF 6.33；A級 PF 2.18 / MDD 降至 -11.9% / OOS PF 2.42。"
+        ),
+        "macro_bull_gate_open": macro_bull,
+        "dual_engine_gate_open": bool(macro_bull and chip_gate_a and not breadth_overheat),
+        "s_tier_gate_open": bool(macro_bull and chip_gate_s and not breadth_overheat),
+        "a_tier_gate_open": bool(macro_bull and chip_gate_a and not breadth_overheat),
+        "breadth_action": "BLOCK_NEW" if breadth_overheat else "OPEN",
+        "position_scale": 0.0 if breadth_overheat else 1.0,
+        "recommended_engine": rec_msg_a2,
+        "stage2_breakout_candidates": a2_s2,
+        "rebreakout_candidates": a2_rb,
+        "squeeze_candidates": a2_sq,
+        "total_candidates": len(a2_s2) + len(a2_rb) + len(a2_sq),
+    }
+
+    a4_s2 = _annotate_clean_items(clean_stage2_candidates, "a4")
+    a4_rb = _annotate_clean_items(clean_rebreakout_candidates, "a4")
+    a4_sq = _annotate_clean_items(clean_squeeze_candidates, "a4")
+    v31_clean_a4_variant = {
+        "id": "v31_clean_a4",
+        "label": "四籌 3.1 乾淨版＋過熱降半倉（A4）",
+        "short_label": "3.1 乾淨版 (A4降半倉)",
+        "version": "3.1-clean-breadth-half-a4",
+        "summary_note": (
+            "同 3.1 乾淨選股修復；廣度≥58%時不硬禁，改為單筆降半倉（0.5單位）且禁加碼。"
+            "3Y S級 PF 2.85 / MDD -9.8% / P/DD 6.30 / OOS PF 5.86；A級 PF 2.11 / MDD -12.9% / OOS PF 2.30。"
+        ),
+        "macro_bull_gate_open": macro_bull,
+        "dual_engine_gate_open": bool(macro_bull and chip_gate_a),
+        "s_tier_gate_open": bool(macro_bull and chip_gate_s),
+        "a_tier_gate_open": bool(macro_bull and chip_gate_a),
+        "breadth_action": "HALF_NO_PYRAMID" if breadth_overheat else "OPEN",
+        "position_scale": 0.5 if breadth_overheat else 1.0,
+        "recommended_engine": rec_msg_a4,
+        "stage2_breakout_candidates": a4_s2,
+        "rebreakout_candidates": a4_rb,
+        "squeeze_candidates": a4_sq,
+        "total_candidates": len(a4_s2) + len(a4_rb) + len(a4_sq),
+    }
+
     return {
         "as_of_date": target_date,
         "version": "3.0-long-only-4core-chips",
+        "default_variant": "v30_current",
         "chip_data_available": has_today_chips,
         "tdcc_date": tdcc_latest.get("date"),
         "macro_bull_gate_open": macro_bull,
@@ -822,6 +1250,32 @@ def build_regime_engine_radar(
         "stage2_breakout_candidates": stage2_candidates[:25],
         "rebreakout_candidates": rebreakout_candidates[:25],
         "squeeze_candidates": squeeze_candidates[:25],
+        # 多版本可切換資料包（保留 3.0 現行版 + 新增 3.1 乾淨版 A2 / A4）
+        "variants": {
+            "v30_current": v30_variant,
+            "v31_clean_a2": v31_clean_a2_variant,
+            "v31_clean_a4": v31_clean_a4_variant,
+        },
+        # 即時差異稽核（3.0 現行 vs 3.1 乾淨版：誰被略掉、誰新增、誰改分級）
+        "comparison": {
+            "baseline_id": "v30_current",
+            "candidate_id": "v31_clean_a2",
+            "summary": {
+                "v30_total": len(v30_record_map),
+                "v31_total": len(v31_record_map),
+                "kept_count": len(kept_both),
+                "dropped_count": len(dropped_in_clean),
+                "added_count": len(added_in_clean),
+                "tier_changed_count": len(tier_changed),
+                "breadth_overheat": breadth_overheat,
+                "breadth_ma20_pct": breadth_ma20_pct,
+                "gate_diff_note": gate_diff_note,
+            },
+            "dropped_in_clean": dropped_in_clean,
+            "added_in_clean": added_in_clean,
+            "tier_changed": tier_changed,
+            "kept_both": kept_both,
+        },
         # 向後相容欄位別名
         "high_tight_flag_candidates": rebreakout_candidates[:25],
         "rs_breakout_candidates": stage2_candidates[:25],

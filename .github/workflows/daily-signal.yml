@@ -61,6 +61,15 @@ jobs:
             --missing-since-tracking reports/mwp_a_strategy_tracking.json \
             --github-output "$GITHUB_OUTPUT"
 
+      - name: Restore chip data cache
+        if: steps.market_date.outputs.is_trading_day == 'true'
+        uses: actions/cache@v4
+        with:
+          path: data/chips
+          key: chips-cache-${{ steps.market_date.outputs.target_date }}
+          restore-keys: |
+            chips-cache-
+
       - name: Backfill missing trading days
         if: steps.market_date.outputs.is_trading_day == 'true'
         shell: bash
@@ -84,10 +93,23 @@ jobs:
               fi
               sleep 900
             done
+            for chip_attempt in 1 2 3; do
+              python chip_data.py --as-of "$backfill_date" --days 20
+              if [ -s "data/chips/daily_${backfill_date}.json" ]; then
+                break
+              fi
+              if [ "$chip_attempt" -eq 3 ]; then
+                echo "Chip data for $backfill_date was unavailable after three attempts."
+                exit 1
+              fi
+              echo "Waiting 60 seconds for upstream TWSE/TPEx chip data ($backfill_date)."
+              sleep 60
+            done
             python alert_signals.py --dry-run --top-lists --top-count 5
             python verify_daily_signal_freshness.py --expected-date "$backfill_date"
             python build_mwp_a_strategy_tracking.py
             python verify_mwp_c_forward_records.py --expected-date "$backfill_date"
+            BACKFILL_CHECK_DATE="$backfill_date" python -c "import json, os; d = json.load(open('reports/mwp_a_strategy_tracking.json', encoding='utf-8'))['tracking']['regime_engine_radar']; assert d.get('as_of_date') == os.environ['BACKFILL_CHECK_DATE'], d; assert d.get('chip_data_available') is True, d"
           done
 
       - name: Sync and verify market data
@@ -108,6 +130,26 @@ jobs:
             fi
             echo "Waiting 15 minutes for upstream TWSE/TPEx data."
             sleep 900
+          done
+
+      - name: Sync and verify chip data
+        if: steps.market_date.outputs.is_trading_day == 'true'
+        shell: bash
+        env:
+          TARGET_DATE: ${{ steps.market_date.outputs.target_date }}
+        run: |
+          for attempt in 1 2 3; do
+            echo "Chip sync attempt $attempt/3 for $TARGET_DATE"
+            python chip_data.py --as-of "$TARGET_DATE" --days 20
+            if [ -s "data/chips/daily_${TARGET_DATE}.json" ]; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Chip data for $TARGET_DATE was unavailable after three attempts."
+              exit 1
+            fi
+            echo "Waiting 60 seconds for upstream TWSE/TPEx chip data."
+            sleep 60
           done
 
       - name: Build signal reports
@@ -135,9 +177,13 @@ jobs:
 
       - name: Update and verify MWP-C forward cohort
         if: steps.market_date.outputs.is_trading_day == 'true'
+        shell: bash
+        env:
+          TARGET_DATE: ${{ steps.market_date.outputs.target_date }}
         run: |
           python build_mwp_a_strategy_tracking.py
-          python verify_mwp_c_forward_records.py --expected-date "${{ steps.market_date.outputs.target_date }}"
+          python verify_mwp_c_forward_records.py --expected-date "$TARGET_DATE"
+          python -c "import json, os; d = json.load(open('reports/mwp_a_strategy_tracking.json', encoding='utf-8'))['tracking']['regime_engine_radar']; assert d.get('as_of_date') == os.environ['TARGET_DATE'], d; assert d.get('chip_data_available') is True, d; print('Verified regime_engine_radar chip_data_available=True for', d['as_of_date'])"
 
       - name: Build static site
         if: steps.market_date.outputs.is_trading_day == 'true'

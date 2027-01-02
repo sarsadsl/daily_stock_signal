@@ -325,6 +325,92 @@
     .broker-link { display: inline-flex; align-items: center; margin-top: 4px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--soft); color: var(--blue); font-size: 11px; font-weight: 700; text-decoration: none; }
     .broker-link:hover { border-color: var(--blue); }
     .chip-meta { display: block; margin-top: 3px; font-size: 11px; color: var(--muted); line-height: 1.35; }
+    /* 四核版本切換列與差異稽核區塊 */
+    .variant-switcher {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--soft);
+    }
+    .variant-btn {
+      flex: 1 1 150px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: var(--panel);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .variant-btn:hover { border-color: var(--blue); }
+    .variant-btn.active {
+      border-color: var(--blue);
+      background: rgba(37, 99, 235, 0.12);
+      color: var(--blue);
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.12);
+    }
+    :root[data-theme="dark"] .variant-btn.active { background: rgba(122, 162, 255, 0.16); }
+    .variant-cnt {
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: var(--soft);
+      color: var(--muted);
+    }
+    .variant-btn.active .variant-cnt { background: var(--blue); color: #fff; }
+    .diff-audit-box {
+      margin-top: 10px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--panel);
+      overflow: hidden;
+    }
+    .diff-audit-box > summary {
+      cursor: pointer;
+      padding: 9px 12px;
+      background: var(--soft);
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      list-style: none;
+    }
+    .diff-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .diff-pill { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+    .diff-pill.drop { background: rgba(217, 45, 67, 0.12); color: var(--red); border: 1px solid rgba(217, 45, 67, 0.3); }
+    .diff-pill.add { background: rgba(15, 138, 98, 0.12); color: var(--green); border: 1px solid rgba(15, 138, 98, 0.3); }
+    .diff-pill.tier { background: rgba(37, 99, 235, 0.12); color: var(--blue); border: 1px solid rgba(37, 99, 235, 0.3); }
+    .diff-pill.keep { background: var(--soft); color: var(--muted); border: 1px solid var(--line); }
+    .diff-audit-body { padding: 10px 12px; display: grid; gap: 10px; font-size: 12px; }
+    .diff-group-title { font-weight: 800; margin: 0 0 6px; font-size: 12px; }
+    .diff-item {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 10px;
+      background: var(--soft);
+      display: grid;
+      gap: 4px;
+    }
+    .diff-item.drop { border-left: 3px solid var(--red); }
+    .diff-item.add { border-left: 3px solid var(--green); }
+    .diff-item.tier { border-left: 3px solid var(--blue); }
+    .diff-reason-list { margin: 2px 0 0; padding-left: 16px; color: var(--ink); line-height: 1.45; }
+    .scale-badge { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 800; margin-left: 4px; }
+    .scale-badge.block { background: rgba(217, 45, 67, 0.12); color: var(--red); border: 1px solid rgba(217, 45, 67, 0.35); }
+    .scale-badge.half { background: rgba(201, 130, 18, 0.14); color: var(--amber); border: 1px solid rgba(201, 130, 18, 0.35); }
     .empty { padding: 18px; color: var(--muted); text-align: center; }
     .site-footer { margin: 16px 20px 0; padding: 12px 14px; border: 1px solid rgba(21, 32, 51, 0.18); background: rgba(255, 255, 255, 0.48); color: var(--muted); font-size: 12px; text-align: center; }
 
@@ -397,7 +483,7 @@
           <div class="hero-stat"><span>今日新母單</span><strong id="heroMotherCount">-</strong><small>MWP-C Pullback</small></div>
           <div class="hero-stat"><span>今日加碼單</span><strong id="heroAddonCount">-</strong><small>母單續抱加碼</small></div>
           <div class="hero-stat"><span>今日觀察名單</span><strong id="heroWatchCount">-</strong><small>未過濾網待觀察</small></div>
-          <div class="hero-stat"><span>四核雷達 3.0</span><strong id="heroEngineCount">-</strong><small>Stage2 / RB25 / 軋空</small></div>
+          <div class="hero-stat"><span>四核雷達</span><strong id="heroEngineCount">-</strong><small id="heroEngineMeta">Stage2 / RB25 / 軋空</small></div>
           <div class="hero-stat"><span>正式追蹤持倉</span><strong id="heroHoldingCount">-</strong><small id="heroRealizedMeta">持有中 / 已出場</small></div>
         </div>
       </section>
@@ -489,14 +575,33 @@
       <aside class="col-radar">
         <div class="side-card responsive-view" id="radar4CoreSection">
           <div class="panel-head">
-            <h2>純做多四核籌碼雷達 3.0</h2>
+            <h2 id="engineRadarTitle">純做多四核籌碼雷達（3.0 / 3.1 可切換對照）</h2>
             <div class="head-right">
               <span class="count" id="engineRadarMode">-</span>
               <button class="view-toggle-btn" type="button" data-toggle-view="radar4CoreSection">切換表格</button>
             </div>
           </div>
           <div class="panel-body">
+            <div class="variant-switcher" id="radarVariantBar" role="tablist" aria-label="四核策略版本切換">
+              <button class="variant-btn active" type="button" data-radar-variant="v30_current">
+                <span>3.0 現行原版</span><span class="variant-cnt" id="vCnt_v30_current">-</span>
+              </button>
+              <button class="variant-btn" type="button" data-radar-variant="v31_clean_a2">
+                <span>3.1 乾淨版｜廣度禁新倉 (A2)</span><span class="variant-cnt" id="vCnt_v31_clean_a2">-</span>
+              </button>
+              <button class="variant-btn" type="button" data-radar-variant="v31_clean_a4">
+                <span>3.1 乾淨版｜過熱降半倉 (A4)</span><span class="variant-cnt" id="vCnt_v31_clean_a4">-</span>
+              </button>
+            </div>
             <div class="note" id="engineRadarNote">100% 純做多雙層分級：💎 <strong>S級精銳</strong>（PF 2.51~2.60、P/DD 5.93、OOS 半年 PF 4.89）；🚀 <strong>A級擴量</strong>（三年總利 +378~438 萬）。官方免費免驗證碼每日自動同步三大法人、資券、當沖比與集保 400 張大戶%。</div>
+
+            <details class="diff-audit-box" id="radarDiffAudit">
+              <summary>
+                <span>⚖️ 3.0 vs 3.1 乾淨版差異稽核（誰被略掉／新增）</span>
+                <span class="diff-pills" id="radarDiffPills"></span>
+              </summary>
+              <div class="diff-audit-body" id="radarDiffBody">讀取中...</div>
+            </details>
 
             <h3 style="margin:14px 0 6px;font-size:14px;">🏆 Stage-2 120日大起漲（首破120日高 · 法人買超 · 當沖≤50%/52%）</h3>
             <div class="table-wrap">
@@ -646,6 +751,17 @@
     }
 
     document.addEventListener("click", event => {
+      const variantBtn = event.target.closest("[data-radar-variant]");
+      if (variantBtn) {
+        const nextId = variantBtn.dataset.radarVariant;
+        if (nextId && cachedTracking) {
+          selectedRadarVariant = nextId;
+          localStorage.setItem("radar4CoreVariant", nextId);
+          renderRegimeAndEngines(cachedTracking.market_regime || null, cachedTracking.regime_engine_radar || null);
+          renderHeroSummary(cachedTracking);
+        }
+        return;
+      }
       const navButton = event.target.closest("[data-nav-url]");
       if (navButton) {
         navigateToUrl(navButton.dataset.navUrl, navButton.dataset.navExternal === "true");
@@ -672,8 +788,26 @@
     document.getElementById("themeToggle").addEventListener("click", () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
     document.getElementById("reloadButton").addEventListener("click", () => loadData());
     document.getElementById("retryButton").addEventListener("click", () => loadData());
+    const diffBoxEl = document.getElementById("radarDiffAudit");
+    if (diffBoxEl) {
+      diffBoxEl.addEventListener("toggle", () => { diffBoxEl.dataset.userToggled = "1"; });
+    }
 
     let cachedTracking = null;
+    let selectedRadarVariant = localStorage.getItem("radar4CoreVariant") || "v30_current";
+
+    function resolveActiveRadarVariant(engineRadar) {
+      const er = engineRadar || {};
+      const variants = er.variants || null;
+      if (variants && variants[selectedRadarVariant]) {
+        return variants[selectedRadarVariant];
+      }
+      if (variants && variants.v30_current) {
+        selectedRadarVariant = "v30_current";
+        return variants.v30_current;
+      }
+      return er;
+    }
 
     function statusLabel(status) {
       return ({
@@ -938,26 +1072,37 @@
       }).join("") || `<div class="empty">目前篩選條件下沒有符合的追蹤紀錄。</div>`;
     }
 
+    function scaleBadgeHtml(row) {
+      if (row.breadth_blocked || row.position_scale === 0) {
+        return `<span class="scale-badge block">⏸️ 過熱暫停</span>`;
+      }
+      if (row.position_scale != null && Number(row.position_scale) < 1) {
+        return `<span class="scale-badge half">⚖️ 半倉禁加碼</span>`;
+      }
+      return "";
+    }
+
     function renderEngineRow(row, isSqueeze = false) {
       const tierCls = row.tier === "S" ? "tier-s" : "tier-a";
       const tierText = row.tier_label || (row.tier === "S" ? "💎 S級精銳" : "🚀 A級擴量");
       const brokerHref = row.broker_url || `https://www.wantgoo.com/stock/${encodeURIComponent(row.stock_no || "")}/major-investors/main-trend`;
       const instTxt = row.inst_net_lots != null ? `法人 ${fmtSigned(row.inst_net_lots, "張")}` : "法人 -";
       const dtTxt = row.daytrade_pct != null ? `當沖 ${fmtNum(row.daytrade_pct)}%` : "";
+      const vmaTxt = row.vma5_ratio != null ? `VMA5/20 ${fmtNum(row.vma5_ratio)}` : "";
       const whaleTxt = row.tdcc_400_pct != null
         ? `400張大戶 ${fmtNum(row.tdcc_400_pct)}%${row.tdcc_400_chg != null ? ` (${fmtSigned(row.tdcc_400_chg)}%)` : ""}`
         : "";
       const midTop = isSqueeze
         ? `券資比 ${fmtNum(row.short_ratio_pct)}% · 5日券 ${fmtSigned(row.short_5d_chg, "張")}`
         : `RS ${fmtNum(row.rs_pct)} · ${fmtNum(row.turnover_m)}億`;
-      const midSub = [instTxt, dtTxt, whaleTxt].filter(Boolean).join("｜");
+      const midSub = [instTxt, dtTxt, vmaTxt, whaleTxt].filter(Boolean).join("｜");
       const pyTxt = row.pyramid_trigger_price != null ? ` · +12%加碼 ${fmtNum(row.pyramid_trigger_price)}` : "";
       const subTag = isSqueeze && row.squeeze_type ? `${row.squeeze_type} · ` : "";
       return `
         <tr>
           <td>
-            <strong>${escapeHtml(row.label)}<span class="tier-badge ${tierCls}">${escapeHtml(tierText)}</span></strong>
-            <small>${escapeHtml(subTag)}${escapeHtml(marketLabel(row.market))} · ${fmtNum(row.volume_ratio)}x 量${row.clv != null ? ` · CLV ${fmtNum(row.clv)}` : ""}</small>
+            <strong>${escapeHtml(row.label)}<span class="tier-badge ${tierCls}">${escapeHtml(tierText)}</span>${scaleBadgeHtml(row)}</strong>
+            <small>${escapeHtml(subTag)}${escapeHtml(marketLabel(row.market))} · ${fmtNum(row.volume_ratio)}x 量${row.clv != null ? ` · CLV ${fmtNum(row.clv)}` : ""}${row.ext60_pct != null ? ` · 季乖離 ${fmtSigned(row.ext60_pct, "%")}` : ""}</small>
             <a class="broker-link" href="${escapeHtml(brokerHref)}" target="_blank" rel="noopener">🔍 查券商分點</a>
           </td>
           <td class="status-good"><strong>${escapeHtml(midTop)}</strong><span class="chip-meta">${escapeHtml(midSub)}</span></td>
@@ -977,8 +1122,8 @@
         <div class="stock-card">
           <div class="stock-card-head">
             <div>
-              <div class="stock-card-title">${escapeHtml(row.label)} <span class="tier-badge ${tierCls}">${escapeHtml(tierText)}</span></div>
-              <small>${escapeHtml(marketLabel(row.market))} · ${fmtNum(row.volume_ratio)}x 量 · 漲 ${fmtNum(row.day_ret_pct)}%</small>
+              <div class="stock-card-title">${escapeHtml(row.label)} <span class="tier-badge ${tierCls}">${escapeHtml(tierText)}</span>${scaleBadgeHtml(row)}</div>
+              <small>${escapeHtml(marketLabel(row.market))} · ${fmtNum(row.volume_ratio)}x 量 · 漲 ${fmtNum(row.day_ret_pct)}%${row.vma5_ratio != null ? ` · VMA5/20 ${fmtNum(row.vma5_ratio)}` : ""}</small>
             </div>
             <div style="text-align:right">
               <strong>${fmtNum(row.close)}</strong>
@@ -996,6 +1141,81 @@
           </div>
           <details><summary>展開進出場紀律</summary><p style="margin:6px 0 0">${escapeHtml(row.entry_hint)}</p></details>
         </div>`;
+    }
+
+    function renderDiffItemHtml(item, kind) {
+      const engLabel = ({
+        STAGE2_120: "Stage-2 120日",
+        RB25: "RB25 回測再破",
+        Q7_SQUEEZE: "Q7 軋空",
+        Q3_MARGIN_SHORT: "Q3 資減券增",
+      })[item.engine] || item.engine;
+      const tierCls = item.tier === "S" ? "tier-s" : "tier-a";
+      const tierTag = kind === "tier"
+        ? `${item.from_tier}級 → ${item.to_tier}級`
+        : (item.tier_label || `${item.tier}級`);
+      const brokerHref = item.broker_url || `https://www.wantgoo.com/stock/${encodeURIComponent(item.stock_no || "")}/major-investors/main-trend`;
+      const meta = [
+        `收 ${fmtNum(item.close)}`,
+        `RS ${fmtNum(item.rs_pct)}`,
+        `量比 ${fmtNum(item.volume_ratio)}x`,
+        item.vma5_ratio != null ? `VMA5/20 ${fmtNum(item.vma5_ratio)}` : "",
+        item.daytrade_pct != null ? `當沖 ${fmtNum(item.daytrade_pct)}%` : "",
+      ].filter(Boolean).join(" · ");
+      const reasonsHtml = (item.reasons || []).map(r => `<li>${escapeHtml(r)}</li>`).join("");
+      return `
+        <div class="diff-item ${kind}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong>${escapeHtml(item.label)} <span class="tier-badge ${tierCls}">${escapeHtml(tierTag)}</span> <small style="display:inline;margin-left:4px;font-weight:700">${escapeHtml(engLabel)}</small></strong>
+            <a class="broker-link" style="margin-top:0" href="${escapeHtml(brokerHref)}" target="_blank" rel="noopener">🔍 分點</a>
+          </div>
+          <div style="color:var(--muted);font-size:11px;">${escapeHtml(meta)}</div>
+          <ul class="diff-reason-list">${reasonsHtml}</ul>
+        </div>`;
+    }
+
+    function renderRadarComparison(comparison) {
+      const box = document.getElementById("radarDiffAudit");
+      const pillsEl = document.getElementById("radarDiffPills");
+      const bodyEl = document.getElementById("radarDiffBody");
+      if (!box || !pillsEl || !bodyEl) return;
+      if (!comparison || !comparison.summary) {
+        box.style.display = "none";
+        return;
+      }
+      box.style.display = "";
+      const s = comparison.summary;
+      pillsEl.innerHTML = [
+        `<span class="diff-pill keep">共識保留 ${fmtNum(s.kept_count)}</span>`,
+        `<span class="diff-pill drop">3.1 略掉 ${fmtNum(s.dropped_count)}</span>`,
+        `<span class="diff-pill add">3.1 新增 ${fmtNum(s.added_count)}</span>`,
+        s.tier_changed_count ? `<span class="diff-pill tier">改分級 ${fmtNum(s.tier_changed_count)}</span>` : "",
+      ].filter(Boolean).join("");
+
+      const hasStockDiff = (s.dropped_count || 0) + (s.added_count || 0) + (s.tier_changed_count || 0) > 0;
+      if (hasStockDiff && !box.dataset.userToggled) {
+        box.open = true;
+      }
+
+      const sections = [];
+      sections.push(`<div class="note" style="margin:0;padding:8px 10px;font-size:12px;"><strong>廣度／總開關對照：</strong>${escapeHtml(s.gate_diff_note || "-")}</div>`);
+
+      const dropped = comparison.dropped_in_clean || [];
+      if (dropped.length) {
+        sections.push(`<div><div class="diff-group-title status-bad">❌ 3.1 乾淨版略掉的標的（3.0 有出現，3.1 篩掉共 ${dropped.length} 筆）</div><div style="display:grid;gap:6px;">${dropped.map(it => renderDiffItemHtml(it, "drop")).join("")}</div></div>`);
+      }
+      const added = comparison.added_in_clean || [];
+      if (added.length) {
+        sections.push(`<div><div class="diff-group-title status-good">✨ 3.1 乾淨版新增的標的（3.0 未入選，3.1 新增共 ${added.length} 筆）</div><div style="display:grid;gap:6px;">${added.map(it => renderDiffItemHtml(it, "add")).join("")}</div></div>`);
+      }
+      const changed = comparison.tier_changed || [];
+      if (changed.length) {
+        sections.push(`<div><div class="diff-group-title" style="color:var(--blue)">🔀 兩版皆入選但分級調整（共 ${changed.length} 筆）</div><div style="display:grid;gap:6px;">${changed.map(it => renderDiffItemHtml(it, "tier")).join("")}</div></div>`);
+      }
+      if (!hasStockDiff) {
+        sections.push(`<div style="color:var(--muted);">今日 3.0 現行原版與 3.1 乾淨版在個股選單上完全一致（3.0 共 ${fmtNum(s.v30_total)} 筆、3.1 共 ${fmtNum(s.v31_total)} 筆），無個股被略掉或新增；差異僅在於上方的廣度開關控制。</div>`);
+      }
+      bodyEl.innerHTML = sections.join("");
     }
 
     function renderRegimeAndEngines(regime, engineRadar) {
@@ -1020,6 +1240,31 @@
       if (sumEl) sumEl.textContent = r.summary || "-";
 
       const er = engineRadar || {};
+      const activeVar = resolveActiveRadarVariant(er);
+      const variants = er.variants || null;
+      const varBar = document.getElementById("radarVariantBar");
+      if (varBar) {
+        varBar.style.display = variants ? "flex" : "none";
+        if (variants) {
+          ["v30_current", "v31_clean_a2", "v31_clean_a4"].forEach(vid => {
+            const vObj = variants[vid];
+            const cntEl = document.getElementById(`vCnt_${vid}`);
+            if (cntEl && vObj) cntEl.textContent = `${fmtNum(vObj.total_candidates ?? 0)} 檔`;
+            const btn = varBar.querySelector(`[data-radar-variant="${vid}"]`);
+            if (btn) btn.classList.toggle("active", vid === selectedRadarVariant);
+          });
+        }
+      }
+
+      const titleEl = document.getElementById("engineRadarTitle");
+      if (titleEl) {
+        titleEl.textContent = activeVar.label ? `純做多四核籌碼雷達 · ${activeVar.label}` : "純做多四核籌碼雷達 3.0";
+      }
+      const noteEl = document.getElementById("engineRadarNote");
+      if (noteEl && activeVar.summary_note) {
+        noteEl.textContent = activeVar.summary_note;
+      }
+
       const flow = er.market_chip_flow || {};
       const flowEl = document.getElementById("chipFlow10d");
       const flowDetailEl = document.getElementById("chipFlowDetail");
@@ -1040,24 +1285,26 @@
 
       const modeEl = document.getElementById("engineRadarMode");
       if (modeEl) {
-        modeEl.textContent = er.recommended_engine || "-";
-        const gateActive = er.dual_engine_gate_open != null ? er.dual_engine_gate_open : er.macro_bull_gate_open;
+        modeEl.textContent = activeVar.recommended_engine || er.recommended_engine || "-";
+        const gateActive = activeVar.dual_engine_gate_open != null ? activeVar.dual_engine_gate_open : activeVar.macro_bull_gate_open;
         modeEl.className = "count " + (gateActive ? "status-good" : "status-warn");
       }
 
-      const s2Rows = er.stage2_breakout_candidates || er.rs_breakout_candidates || [];
+      renderRadarComparison(er.comparison || null);
+
+      const s2Rows = activeVar.stage2_breakout_candidates || er.rs_breakout_candidates || [];
       document.getElementById("rsEngineRows").innerHTML = s2Rows.map(row => renderEngineRow(row, false)).join("")
         || `<tr><td colspan="4" class="empty">今日無符合 Stage-2 120日大起漲（S級／A級）候選。</td></tr>`;
       document.getElementById("rsEngineCards").innerHTML = s2Rows.map(row => renderEngineCard(row, false)).join("")
         || `<div class="empty">今日無符合 Stage-2 120日大起漲候選。</div>`;
 
-      const flRows = er.rebreakout_candidates || er.high_tight_flag_candidates || er.deep_rebound_candidates || [];
+      const flRows = activeVar.rebreakout_candidates || er.high_tight_flag_candidates || er.deep_rebound_candidates || [];
       document.getElementById("reboundEngineRows").innerHTML = flRows.map(row => renderEngineRow(row, false)).join("")
         || `<tr><td colspan="4" class="empty">今日無符合 RB25 高檔回測守季線再突破候選。</td></tr>`;
       document.getElementById("reboundEngineCards").innerHTML = flRows.map(row => renderEngineCard(row, false)).join("")
         || `<div class="empty">今日無符合 RB25 高檔回測再突破候選。</div>`;
 
-      const sqRows = er.squeeze_candidates || [];
+      const sqRows = activeVar.squeeze_candidates || [];
       document.getElementById("squeezeEngineRows").innerHTML = sqRows.map(row => renderEngineRow(row, true)).join("")
         || `<tr><td colspan="4" class="empty">今日無符合融券軋空（Q7）或資減券增法人買（Q3）候選。</td></tr>`;
       document.getElementById("squeezeEngineCards").innerHTML = sqRows.map(row => renderEngineCard(row, true)).join("")
@@ -1067,6 +1314,7 @@
     function renderHeroSummary(tracking) {
       const r = tracking.market_regime || {};
       const er = tracking.regime_engine_radar || {};
+      const activeVar = resolveActiveRadarVariant(er);
       const radar = tracking.daily_mwp_c_radar || {};
       const flow = er.market_chip_flow || {};
       const records = tracking.formal_forward_records || [];
@@ -1091,8 +1339,14 @@
       document.getElementById("heroMotherCount").textContent = fmtNum(radar.new_mother_candidates?.length || 0);
       document.getElementById("heroAddonCount").textContent = fmtNum(radar.addon_candidates?.length || 0);
       document.getElementById("heroWatchCount").textContent = fmtNum(radar.watchlist_near_misses?.length || 0);
-      const engineTotal = (er.stage2_breakout_candidates?.length || 0) + (er.rebreakout_candidates?.length || 0) + (er.squeeze_candidates?.length || 0);
+      const engineTotal = (activeVar.stage2_breakout_candidates?.length || 0) + (activeVar.rebreakout_candidates?.length || 0) + (activeVar.squeeze_candidates?.length || 0);
       document.getElementById("heroEngineCount").textContent = fmtNum(engineTotal);
+      const heroEngMeta = document.getElementById("heroEngineMeta");
+      if (heroEngMeta) {
+        const diffDrop = er.comparison?.summary?.dropped_count || 0;
+        const verTag = activeVar.short_label || "3.0 原版";
+        heroEngMeta.textContent = diffDrop > 0 ? `${verTag} · 3.1略掉${diffDrop}筆` : verTag;
+      }
       const holdingCount = records.filter(x => statusLabel(x.status) === "持有中").length;
       const exitedCount = records.filter(x => statusLabel(x.status) === "已出場").length;
       document.getElementById("heroHoldingCount").textContent = `${fmtNum(holdingCount)} 檔`;

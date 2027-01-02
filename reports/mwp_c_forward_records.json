@@ -11937,7 +11937,7 @@
     "entry_date": "2026-07-22",
     "entry_price": 17.7,
     "unrealized_return_pct": 14.69,
-    "dynamic_structure_update_count": 0,
+    "dynamic_structure_update_count": 1,
     "dynamic_structure_policy": "consolidation30_high_base",
     "confirm_reason": "close>MA20+break_signal_high+volume_expand+stronger_than_0050",
     "confirm_date": "2026-07-29",
