@@ -950,6 +950,61 @@
         "tier_changed": [],
         "kept_both": []
       },
+      "p3b_dip_radar": {
+        "as_of_date": "2026-12-31",
+        "version": "p3b-dip-inst-1.0",
+        "gate_open": false,
+        "breadth_ma20_pct": 62.4,
+        "breadth_overheat": true,
+        "chip_gate_ok": true,
+        "recommended_note": "⏸️ 全市場廣度過熱（MA20% = 62.4% ≥ 58%）：P3b 暫停開新倉（下方若有今日符合個股僅供觀察，可切換看「近20日觸發追蹤」驗收 K 線）",
+        "backtest_summary": "獨立快打版（+12%/-6%/15日）：3年 257 股 PF 1.50、MDD -6.1%，2026 下半年 OOS 21 股勝率 81.0%、PF 6.77、扣前 2 檔 PF 4.82。與四核 3.1 S級(A2)雙軌合併後，OOS 32 股勝率 68.8%、PF 6.47、扣前 2 檔由虧轉正 +11.0 萬（PF 2.61）。",
+        "candidates": [],
+        "recent_signals": [
+          {
+            "market": "TWSE",
+            "stock_no": "9933",
+            "stock_name": "中鼎",
+            "label": "9933 中鼎",
+            "date": "2026-12-16",
+            "signal_date": "2026-12-16",
+            "engine": "P3B_DIP_INST",
+            "close": 53.0,
+            "ret_5d_pct": -12.5,
+            "clv": 0.87,
+            "turnover_m": 501.9,
+            "volume_ratio": 0.47,
+            "ext60_pct": 7.9,
+            "dist_ma20_pct": -6.4,
+            "inst_net_lots": 475.9,
+            "daytrade_pct": 33.0,
+            "tdcc_400_pct": 70.74,
+            "breadth_ma20_pct": 30.4,
+            "breadth_blocked": false,
+            "init_stop_price": 49.82,
+            "take_profit_price": 59.36,
+            "entry_zone": "51.94~53.79",
+            "broker_url": "https://www.wantgoo.com/stock/9933/major-investors/main-trend",
+            "entry_hint": "5日急殺 -12.5% 守季線(乖離+7.9%)＋法人買 +476張｜限開盤 51.94~53.79｜止損 49.82(-6%)｜快打停利 59.36(+12%/15日) 或 3.5×ATR吊燈",
+            "next_open": 53.6,
+            "next_gap_pct": 1.13,
+            "entry_date": "2026-12-17",
+            "entry_price": 53.6,
+            "status": "已出場",
+            "exit_date": "2026-12-24",
+            "exit_price": 60.03,
+            "return_pct": 12.0,
+            "holding_days": 6,
+            "exit_reason": "達標停利(+12%)",
+            "unresolved": false
+          }
+        ],
+        "counts": {
+          "today": 0,
+          "recent_active": 1,
+          "recent_wins": 1
+        }
+      },
       "high_tight_flag_candidates": [],
       "rs_breakout_candidates": [
         {

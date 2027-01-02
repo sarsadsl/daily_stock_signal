@@ -668,7 +668,8 @@
             <span class="hero-badge warn" id="heroChipBadge">籌碼溫度判讀中</span>
           </div>
           <div class="hero-quick-links">
-            <a class="quick-jump primary" href="#radar4CoreSection">⚡ 今日四核雷達</a>
+            <a class="quick-jump primary" href="#radar4CoreSection">⚡ 四核雷達</a>
+            <a class="quick-jump primary" href="#p3bRadarSection">🛡️ P3b急殺承接</a>
             <a class="quick-jump" href="#forwardSection">📋 正式持倉明細</a>
             <a class="quick-jump" href="#backtestFold">📊 回測與規則</a>
           </div>
@@ -831,6 +832,36 @@
           </div>
         </div>
 
+        <div class="side-card responsive-view" id="p3bRadarSection">
+          <div class="panel-head">
+            <h2>🛡️ P3b 多頭急殺止跌・法人承接（四核互補）</h2>
+            <div class="head-right">
+              <span class="count" id="p3bGateBadge">-</span>
+              <button class="view-toggle-btn" type="button" data-toggle-view="p3bRadarSection">切換表格</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="variant-switcher" id="p3bTabBar" role="tablist" aria-label="P3b 檢視切換">
+              <button class="variant-btn active" type="button" data-p3b-tab="today">
+                <span>今日即時候選</span><span class="variant-cnt" id="p3bCnt_today">-</span>
+              </button>
+              <button class="variant-btn" type="button" data-p3b-tab="recent">
+                <span>近20日觸發與進出追蹤</span><span class="variant-cnt" id="p3bCnt_recent">-</span>
+              </button>
+            </div>
+            <div class="note" id="p3bNote">載入中...</div>
+            <div style="margin-top:6px;font-size:11px;color:var(--muted);" id="p3bBacktestSummary"></div>
+            <div class="table-wrap" style="margin-top:10px">
+              <table class="radar-table">
+                <thead><tr><th>股票 / 狀態</th><th>5日急殺 / 法人當沖</th><th>收盤 / 進出場價</th><th>止損(-6%) / 快打停利(+12%)與說明</th></tr></thead>
+                <tbody id="p3bRows"><tr><td colspan="4" class="empty">讀取中...</td></tr></tbody>
+              </table>
+            </div>
+            <div class="card-list" id="p3bCards" style="margin-top:10px"></div>
+            <div id="p3bPager"></div>
+          </div>
+        </div>
+
         <div class="side-card responsive-view" id="mwpRadarSection">
           <div class="panel-head">
             <h2>今日 MWP-C Pullback 雷達</h2>
@@ -953,7 +984,10 @@
       diffDrop: 1,
       diffAdd: 1,
       diffTier: 1,
+      p3bToday: 1,
+      p3bRecent: 1,
     };
+    let selectedP3bTab = "auto";
     const klineRegistry = new Map();
     let klineRegistrySeq = 0;
     const klineState = {
@@ -1080,7 +1114,18 @@
         }
         return;
       }
-      // 2. 四核版本切換
+      // 2. 四核版本切換與 P3b 頁籤切換
+      const p3bTabBtn = event.target.closest("[data-p3b-tab]");
+      if (p3bTabBtn) {
+        const nextTab = p3bTabBtn.dataset.p3bTab;
+        if (nextTab && cachedTracking) {
+          selectedP3bTab = nextTab;
+          pagerState.p3bToday = 1;
+          pagerState.p3bRecent = 1;
+          renderP3bRadar(cachedTracking.regime_engine_radar?.p3b_dip_radar || null);
+        }
+        return;
+      }
       const variantBtn = event.target.closest("[data-radar-variant]");
       if (variantBtn) {
         const nextId = variantBtn.dataset.radarVariant;
@@ -1156,6 +1201,8 @@
         renderUnresolved(cachedTracking.historical_unresolved_units || []);
       } else if (key === "mwpRadar") {
         renderRadar(cachedTracking.daily_pullback_radar_candidates || [], cachedTracking.as_of_daily_signal_date, cachedTracking.daily_mwp_c_radar || null);
+      } else if (key === "p3bToday" || key === "p3bRecent") {
+        renderP3bRadar(cachedTracking.regime_engine_radar?.p3b_dip_radar || null);
       } else {
         renderRegimeAndEngines(cachedTracking.market_regime || null, cachedTracking.regime_engine_radar || null);
       }
@@ -1730,6 +1777,113 @@
         || `<div class="empty">今日無符合融券軋空或資減券增候選。</div>`;
       const sqPager = document.getElementById("squeezeEnginePager");
       if (sqPager) sqPager.innerHTML = renderPagerHtml("squeeze", sqPage, "radar4CoreSection");
+      renderP3bRadar(er.p3b_dip_radar || null);
+    }
+
+    function renderP3bRadar(p3b) {
+      const sec = document.getElementById("p3bRadarSection");
+      if (!sec) return;
+      if (!p3b) {
+        sec.style.display = "none";
+        return;
+      }
+      sec.style.display = "";
+      const todayList = p3b.candidates || [];
+      const recentList = p3b.recent_signals || [];
+      if (selectedP3bTab === "auto") {
+        selectedP3bTab = todayList.length > 0 ? "today" : "recent";
+      }
+      const isRecent = selectedP3bTab === "recent";
+      const badge = document.getElementById("p3bGateBadge");
+      if (badge) {
+        badge.textContent = p3b.gate_open ? `🟢 開啟（廣度 ${p3b.breadth_ma20_pct}%）` : `⏸️ 廣度 ${p3b.breadth_ma20_pct}% 觀望`;
+        badge.className = "count " + (p3b.gate_open ? "status-good" : "status-warn");
+      }
+      const cntToday = document.getElementById("p3bCnt_today");
+      const cntRecent = document.getElementById("p3bCnt_recent");
+      if (cntToday) cntToday.textContent = `${fmtNum(todayList.length)} 檔`;
+      if (cntRecent) cntRecent.textContent = `${fmtNum(recentList.length)} 筆`;
+      document.querySelectorAll("#p3bTabBar [data-p3b-tab]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.p3bTab === selectedP3bTab);
+      });
+      const noteEl = document.getElementById("p3bNote");
+      if (noteEl) noteEl.textContent = p3b.recommended_note || "-";
+      const sumEl = document.getElementById("p3bBacktestSummary");
+      if (sumEl) {
+        const wins = p3b.counts?.recent_wins ?? 0;
+        const tot = p3b.counts?.recent_active ?? recentList.length;
+        const recentMeta = tot > 0 ? `近20日實戰模擬 ${tot} 筆（正報酬 ${wins} 筆）｜` : "";
+        sumEl.textContent = `${recentMeta}${p3b.backtest_summary || ""}`;
+      }
+
+      const activeList = isRecent ? recentList : todayList;
+      const pagerKey = isRecent ? "p3bRecent" : "p3bToday";
+      const pageInfo = paginateRows(activeList, pagerKey);
+      const slice = pageInfo.slice;
+
+      document.getElementById("p3bRows").innerHTML = slice.map(row => {
+        const kid = registerKlinePayload({ source: isRecent ? "p3bRecent" : "p3bToday", row });
+        const brokerHref = row.broker_url || `https://www.wantgoo.com/stock/${encodeURIComponent(row.stock_no || "")}/major-investors/main-trend`;
+        const retVal = row.return_pct != null ? Number(row.return_pct) : null;
+        const retCls = retVal == null ? "" : (retVal >= 0 ? "status-good" : "status-bad");
+        const priceCol = isRecent
+          ? `<strong class="${retCls}">${retVal != null ? fmtSigned(retVal, "%") : "-"}</strong><small>進 ${escapeHtml(row.entry_date || "-")} @ ${fmtNum(row.entry_price)}<br>${row.status === "持有中" ? "現" : "出"} ${escapeHtml(row.exit_date || "-")} @ ${fmtNum(row.exit_price)}</small>`
+          : `<strong>${fmtNum(row.close)}</strong><small>限開 ${escapeHtml(row.entry_zone || "-")}</small>`;
+        const statusTag = isRecent
+          ? `<span class="pnl-pill ${row.status === "持有中" ? "unrealized" : "realized"}">${escapeHtml(row.status || "-")}</span>`
+          : (row.breadth_blocked ? `<span class="scale-badge block">⏸️ 過熱觀望</span>` : `<span class="pnl-pill unrealized">急殺承接</span>`);
+        return `
+          <tr class="clickable-item" data-kline-id="${kid}">
+            <td>
+              <strong>${escapeHtml(row.label)} ${statusTag}<span class="kline-chip">📈 K線</span></strong>
+              <small>${escapeHtml(marketLabel(row.market))} · 訊號日 ${escapeHtml(row.signal_date || row.date)} · CLV ${fmtNum(row.clv)} · 季乖離 ${fmtSigned(row.ext60_pct, "%")}</small>
+              <a class="broker-link" href="${escapeHtml(brokerHref)}" target="_blank" rel="noopener">🔍 查券商分點</a>
+            </td>
+            <td class="status-good">
+              <strong>5日 ${fmtSigned(row.ret_5d_pct, "%")} · 法人 ${fmtSigned(row.inst_net_lots, "張")}</strong>
+              <span class="chip-meta">當沖 ${fmtNum(row.daytrade_pct)}%｜成交額 ${fmtNum(row.turnover_m)}M${row.tdcc_400_pct != null ? `｜400張大戶 ${fmtNum(row.tdcc_400_pct)}%` : ""}</span>
+            </td>
+            <td>${priceCol}</td>
+            <td><strong>止損 ${fmtNum(row.init_stop_price)} / 停利 ${fmtNum(row.take_profit_price)}</strong><small>${escapeHtml(isRecent ? (row.exit_reason || row.entry_hint) : row.entry_hint)}</small></td>
+          </tr>`;
+      }).join("") || `<tr><td colspan="4" class="empty">${isRecent ? "近 20 個有籌碼交易日無符合 P3b 進場條件之標的。" : "今日無符合 P3b 多頭急殺止跌條件之個股（可切換看「近20日觸發與進出追蹤」檢驗 K 線）。"}</td></tr>`;
+
+      document.getElementById("p3bCards").innerHTML = slice.map(row => {
+        const kid = registerKlinePayload({ source: isRecent ? "p3bRecent" : "p3bToday", row });
+        const brokerHref = row.broker_url || `https://www.wantgoo.com/stock/${encodeURIComponent(row.stock_no || "")}/major-investors/main-trend`;
+        const retVal = row.return_pct != null ? Number(row.return_pct) : null;
+        const retCls = retVal == null ? "" : (retVal >= 0 ? "status-good" : "status-bad");
+        const topRight = isRecent
+          ? `<span class="pnl-pill ${row.status === "持有中" ? "unrealized" : "realized"}">${escapeHtml(row.status || "-")}</span><strong class="${retCls}">${retVal != null ? fmtSigned(retVal, "%") : "-"}</strong><small>${escapeHtml(row.exit_reason || "")}</small>`
+          : `<strong>${fmtNum(row.close)}</strong><small>限開 ${escapeHtml(row.entry_zone || "-")}</small>`;
+        return `
+          <div class="stock-card clickable-item" data-kline-id="${kid}">
+            <div class="stock-card-head">
+              <div>
+                <div class="stock-card-title">${escapeHtml(row.label)} ${!isRecent && row.breadth_blocked ? `<span class="scale-badge block">⏸️ 過熱觀望</span>` : ""}</div>
+                <small>${escapeHtml(marketLabel(row.market))} · 訊號日 ${escapeHtml(row.signal_date || row.date)} · CLV ${fmtNum(row.clv)}</small>
+              </div>
+              <div style="text-align:right">${topRight}</div>
+            </div>
+            <div class="stock-card-grid">
+              <div class="stock-card-kv"><span>5日急殺 / 季線乖離</span><strong class="status-good">${fmtSigned(row.ret_5d_pct, "%")} / ${fmtSigned(row.ext60_pct, "%")}</strong></div>
+              <div class="stock-card-kv"><span>三大法人 / 當沖比</span><strong>${fmtSigned(row.inst_net_lots, "張")} / ${fmtNum(row.daytrade_pct)}%</strong></div>
+              ${isRecent
+                ? `<div class="stock-card-kv"><span>進場日 / 價</span><strong>${escapeHtml(row.entry_date || "-")} @ ${fmtNum(row.entry_price)}</strong></div>
+                   <div class="stock-card-kv"><span>${row.status === "持有中" ? "最新估值" : "出場日 / 價"}</span><strong>${escapeHtml(row.exit_date || "-")} @ ${fmtNum(row.exit_price)}</strong></div>`
+                : `<div class="stock-card-kv"><span>止損 (-6%) / 停利 (+12%)</span><strong>${fmtNum(row.init_stop_price)} / ${fmtNum(row.take_profit_price)}</strong></div>
+                   <div class="stock-card-kv"><span>成交額 / 400張大戶</span><strong>${fmtNum(row.turnover_m)}M / ${row.tdcc_400_pct != null ? `${fmtNum(row.tdcc_400_pct)}%` : "-"}</strong></div>`}
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <a class="broker-link" href="${escapeHtml(brokerHref)}" target="_blank" rel="noopener">🔍 查券商分點</a>
+              <span class="kline-chip">📈 點擊看K線與進出點</span>
+            </div>
+            <details><summary>展開條件與防守紀律</summary><p style="margin:6px 0 0">${escapeHtml(row.entry_hint)}</p></details>
+          </div>`;
+      }).join("") || `<div class="empty">${isRecent ? "近 20 個有籌碼交易日無符合 P3b 進場條件之標的。" : "今日無符合 P3b 多頭急殺止跌條件之個股。"}</div>`;
+
+      const pagerEl = document.getElementById("p3bPager");
+      if (pagerEl) pagerEl.innerHTML = renderPagerHtml(pagerKey, pageInfo, "p3bRadarSection");
     }
 
     function renderHeroSummary(tracking) {
@@ -1936,15 +2090,21 @@
         r => String(r.stock_no) === code && (!mkt || String(r.market || "").toUpperCase() === mkt)
       );
 
-      if (payload.source === "forward" || payload.source === "unresolved") {
-        const srcList = payload.source === "forward" ? allForward : allUnresolved;
+      if (payload.source === "forward" || payload.source === "unresolved" || payload.source === "p3bRecent") {
+        const srcList = payload.source === "forward"
+          ? allForward
+          : (payload.source === "unresolved" ? allUnresolved : [row]);
         const list = srcList.length ? srcList : [row];
         list.forEach((tr, idx) => {
           const isMatch = (tr.id && row.id && tr.id === row.id)
             || (tr.signal_date === row.signal_date && tr.entry_date === row.entry_date && (tr.unit_type || "base") === (row.unit_type || "base"));
           if (isMatch) activeTradeIdx = idx;
-          const st = payload.source === "forward" ? statusLabel(tr.status) : (tr.unresolved ? "持有中" : "已出場");
-          const unitTag = tr.unit_type === "addon" ? `加碼#${tr.addon_number || 1}` : "母單";
+          const st = payload.source === "forward"
+            ? statusLabel(tr.status)
+            : (payload.source === "p3bRecent" ? (tr.status || "持有中") : (tr.unresolved ? "持有中" : "已出場"));
+          const unitTag = payload.source === "p3bRecent"
+            ? "P3b 急殺承接"
+            : (tr.unit_type === "addon" ? `加碼#${tr.addon_number || 1}` : "母單");
           const latestRow = rows[rows.length - 1];
           const entryPx = Number(tr.entry_price);
           const exitPx = Number(tr.exit_price);
@@ -1963,12 +2123,20 @@
             exitReason: tr.exit_reason || (st === "持有中" ? "持有中（最新收盤）" : ""),
             retPct: retPct != null && Number.isFinite(Number(retPct)) ? Number(retPct) : null,
             isHolding: st === "持有中",
-            isFailed: st === "次日開盤未達進場條件" || st === "待次日開盤",
+            isFailed: st === "次日開盤未達進場條件" || st === "待次日開盤" || st === "次日開盤超出區間",
           };
           tradeList.push(tObj);
         });
+        if (payload.source === "p3bRecent") {
+          if (Number.isFinite(Number(row.init_stop_price)) && Number(row.init_stop_price) > 0) {
+            hlines.push({ price: Number(row.init_stop_price), label: `止損 ${fmtPrice(row.init_stop_price)}`, color: "#d92d43", dash: [5, 4] });
+          }
+          if (Number.isFinite(Number(row.take_profit_price)) && Number(row.take_profit_price) > 0) {
+            hlines.push({ price: Number(row.take_profit_price), label: `+12%停利 ${fmtPrice(row.take_profit_price)}`, color: "#0f8a62", dash: [5, 4] });
+          }
+        }
       } else {
-        // 四核雷達 / MWP-C 雷達 / 差異稽核卡片：標示訊號日 + 止損 / 加碼 / 進場上限參考線，並附帶同股正式進出點（若有）
+        // 四核雷達 / P3b 今日候選 / MWP-C 雷達 / 差異稽核卡片
         const sigDate = row.date || row.signal_date || cachedTracking?.as_of_daily_signal_date || rows[rows.length - 1]?.date;
         const sigIdx = klineDateIndex(rows, sigDate);
         const sigPx = Number.isFinite(Number(row.close)) ? Number(row.close) : (sigIdx >= 0 ? rows[sigIdx].close : null);
@@ -1977,6 +2145,9 @@
         }
         if (Number.isFinite(Number(row.init_stop_price)) && Number(row.init_stop_price) > 0) {
           hlines.push({ price: Number(row.init_stop_price), label: `止損 ${fmtPrice(row.init_stop_price)}`, color: "#d92d43", dash: [5, 4] });
+        }
+        if (Number.isFinite(Number(row.take_profit_price)) && Number(row.take_profit_price) > 0) {
+          hlines.push({ price: Number(row.take_profit_price), label: `+12%停利 ${fmtPrice(row.take_profit_price)}`, color: "#0f8a62", dash: [5, 4] });
         }
         if (Number.isFinite(Number(row.pyramid_trigger_price)) && Number(row.pyramid_trigger_price) > 0) {
           hlines.push({ price: Number(row.pyramid_trigger_price), label: `+12%加碼 ${fmtPrice(row.pyramid_trigger_price)}`, color: "#7c3aed", dash: [5, 4] });
@@ -2007,7 +2178,7 @@
 
       // 依 tradeList 產生進出場與訊號標記
       tradeList.forEach((tr, idx) => {
-        const hi = idx === activeTradeIdx && (payload.source === "forward" || payload.source === "unresolved");
+        const hi = idx === activeTradeIdx && (payload.source === "forward" || payload.source === "unresolved" || payload.source === "p3bRecent");
         const prefix = tradeList.length > 1 ? `#${idx + 1} ` : "";
         if (tr.signalDate) {
           const sIdx = klineDateIndex(rows, tr.signalDate);
@@ -2076,7 +2247,7 @@
       const pills = [];
       const tr = klineState.tradeList[klineState.activeTradeIdx];
 
-      if ((source === "forward" || source === "unresolved") && tr) {
+      if ((source === "forward" || source === "unresolved" || source === "p3bRecent") && tr) {
         if (tr.signalDate) pills.push(`<span class="kline-pill sig">◆ 訊號日 ${escapeHtml(tr.signalDate)}</span>`);
         if (tr.entryDate && tr.entryPrice != null && !tr.isFailed) {
           pills.push(`<span class="kline-pill entry">▲ 進場 ${escapeHtml(tr.entryDate)} @ ${fmtPrice(tr.entryPrice)}</span>`);
@@ -2096,6 +2267,7 @@
         if (row.entry_zone) pills.push(`<span class="kline-pill entry">限開盤 ${escapeHtml(row.entry_zone)}</span>`);
         if (row.entry_limit_price != null) pills.push(`<span class="kline-pill entry">折價進場上限 ${fmtPrice(row.entry_limit_price)}</span>`);
         if (row.init_stop_price != null) pills.push(`<span class="kline-pill exit">止損 ${fmtPrice(row.init_stop_price)}</span>`);
+        if (row.take_profit_price != null) pills.push(`<span class="kline-pill entry">+12%停利 ${fmtPrice(row.take_profit_price)}</span>`);
         if (row.pyramid_trigger_price != null) pills.push(`<span class="kline-pill">+12%加碼 ${fmtPrice(row.pyramid_trigger_price)}</span>`);
         if (Array.isArray(row.reasons) && row.reasons.length) {
           pills.push(`<span class="kline-pill exit">略掉原因：${escapeHtml(row.reasons.join("；"))}</span>`);
@@ -2390,6 +2562,8 @@
         forward: "正式追蹤",
         unresolved: "歷史未出場續算",
         engine: "純做多四核雷達",
+        p3bToday: "P3b 急殺承接（今日候選）",
+        p3bRecent: "P3b 急殺承接（近20日追蹤）",
         mwpRadar: "MWP-C Pullback 雷達",
         diff: "3.0 vs 3.1 差異稽核",
       })[payload.source] || "個股";
